@@ -1,0 +1,19 @@
+# Build products
+.build/
+build/
+*.o
+
+# Xcode (not needed — SwiftPM project — but just in case)
+*.xcodeproj
+*.xcworkspace
+xcuserdata/
+DerivedData/
+
+# SwiftPM
+.swiftpm/
+
+# macOS noise
+.DS_Store
+
+# Tooling noise (not part of the project)
+.statamcp/
