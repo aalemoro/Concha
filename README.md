@@ -101,8 +101,10 @@ defaults write io.github.aalemoro.concha hotKeyCode -int 17
 brew install --cask aalemoro/tap/concha
 ```
 
-Then clear the quarantine flag as in step 3 above (Homebrew prints the
-command).
+Recent Homebrew versions refuse casks from a tap you haven't trusted yet: run
+the `brew trust` command Homebrew prints, then repeat the install. Finally
+clear the quarantine flag as in step 3 above (Homebrew prints that command
+too).
 
 ### Option 3 — Build from source
 
