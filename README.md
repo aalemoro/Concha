@@ -95,7 +95,16 @@ defaults write io.github.aalemoro.concha hotKeyCode -int 17
    xattr -dr com.apple.quarantine /Applications/Concha.app
    ```
 
-### Option 2 — Build from source
+### Option 2 — Homebrew
+
+```bash
+brew install --cask aalemoro/tap/concha
+```
+
+Then clear the quarantine flag as in step 3 above (Homebrew prints the
+command).
+
+### Option 3 — Build from source
 
 Concha builds with the Swift toolchain alone — Xcode is not needed, the
 Command Line Tools are enough.
