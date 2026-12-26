@@ -8,6 +8,10 @@
 //  shell, writing PNG snapshots and a report.json along the way. The app
 //  draws itself, so no screen-recording permission is involved.
 //
+//  The shell it drives is the user's own shell program, but with a throwaway
+//  configuration folder: the scripted commands must never end up in the
+//  user's real history file, and the run should not depend on their dotfiles.
+//
 //  Nothing here runs unless that environment variable is set.
 //
 
@@ -15,6 +19,18 @@ import AppKit
 import ConchaKit
 
 extension AppDelegate {
+
+    /// Environment that keeps the self-test's shell away from the user's
+    /// dotfiles and history: zsh reads its configuration (and, on macOS,
+    /// places its history) in `ZDOTDIR`; `HISTFILE` covers bash and friends.
+    func selfTestShellEnvironment(in directory: URL) -> [String] {
+        let home = directory.appendingPathComponent("shell", isDirectory: true)
+        try? FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        let history = home.appendingPathComponent("history").path
+        let zshrc = "HISTFILE=\"$ZDOTDIR/history\"\nPROMPT='%1~ %# '\n"
+        try? zshrc.write(to: home.appendingPathComponent(".zshrc"), atomically: true, encoding: .utf8)
+        return ["ZDOTDIR=\(home.path)", "HISTFILE=\(history)"]
+    }
 
     func runSelfTest() {
         guard let directory = selfTestDirectory else { return }

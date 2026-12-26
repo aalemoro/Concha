@@ -63,6 +63,10 @@ final class ShellTerminalView: LocalProcessTerminalView {
 
     // MARK: - Shell lifecycle
 
+    /// Extra `KEY=value` entries for the shell's environment. The self-test
+    /// uses it to point the shell at a throwaway configuration.
+    var extraEnvironment: [String] = []
+
     func startShell() {
         let shell = Self.userShell()
         let host = ProcessInfo.processInfo.environment
@@ -79,6 +83,7 @@ final class ShellTerminalView: LocalProcessTerminalView {
         environment.append("SHELL=\(shell)")
         environment.append("TERM_PROGRAM=Concha")
         environment.append("TERM_PROGRAM_VERSION=\(Settings.shared.appVersion)")
+        environment.append(contentsOf: extraEnvironment)
 
         startedAt = ProcessInfo.processInfo.systemUptime
         startProcess(

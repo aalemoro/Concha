@@ -45,6 +45,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
 
         setUpPanel()
+        if let directory = selfTestDirectory {
+            terminal.extraEnvironment = selfTestShellEnvironment(in: directory)
+        }
         terminal.startShell()
         startIdleTimer()
         registerHotKey()

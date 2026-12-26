@@ -151,7 +151,8 @@ make selftest   # scripted run of the real app, with snapshots and a report
 make run        # build and launch from ./build
 ```
 
-`make selftest` starts the app, types commands into the shell, waits for the
+`make selftest` starts the app, types commands into a shell with a throwaway
+configuration (nothing reaches your history file), waits for the
 idle animation, wakes it with new output, a click and a key, uses the
 bring-to-front path, runs `exit`, changes size — and writes PNG snapshots plus
 `report.json` into `build/selftest`. The app draws itself, so no
