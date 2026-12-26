@@ -35,6 +35,7 @@ build/AppIcon.icns: design/AppIcon.iconset
 ## Regenerate the iconset from scripts/make_icon.swift.
 design/AppIcon.iconset: scripts/make_icon.swift
 	swift scripts/make_icon.swift design/AppIcon.iconset
+	@touch design/AppIcon.iconset
 
 ## Assemble a signed (ad-hoc) .app bundle.
 app: build icon
