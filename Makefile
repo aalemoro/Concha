@@ -1,6 +1,6 @@
 APP_NAME    = Concha
-VERSION     = 1.0.0
-BUILD       = 1
+VERSION     = 1.0.1
+BUILD       = 2
 BUILD_DIR   = .build/release
 APP_DIR     = build/$(APP_NAME).app
 
