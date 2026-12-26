@@ -17,6 +17,17 @@
 
 ---
 
+<p align="center">
+  <img src="docs/large.png" width="300" alt="Concha, large size" />
+  &nbsp;&nbsp;
+  <img src="docs/idle.png" width="300" alt="Concha at rest, with the idle rain" />
+</p>
+
+<p align="center">
+  <img src="docs/medium.png" width="300" alt="Concha, medium size" />
+</p>
+<p align="center"><em>Large, large at rest, and medium — the footprints of native macOS widgets.</em></p>
+
 **Concha** puts a real terminal on your desktop, in the footprint of a native
 macOS widget. It sits just above the wallpaper and under your windows, on
 every Space, always in the same place — click it and type. When you leave it
@@ -70,6 +81,22 @@ defaults write io.github.aalemoro.concha hotKeyCode -int 17
 
 ## 📦 Install
 
+### Option 1 — Download the app
+
+1. Grab **`Concha-x.y.z-macOS.zip`** from the
+   [latest release](https://github.com/aalemoro/Concha/releases/latest)
+   (Apple silicon).
+2. Unzip it and drag **Concha.app** into **Applications**.
+3. First launch: the build is ad-hoc signed, so macOS blocks it once. Clear
+   the quarantine flag, then open it:
+
+   ```bash
+   # Tells Gatekeeper you trust the app you just downloaded
+   xattr -dr com.apple.quarantine /Applications/Concha.app
+   ```
+
+### Option 2 — Build from source
+
 Concha builds with the Swift toolchain alone — Xcode is not needed, the
 Command Line Tools are enough.
 
@@ -78,9 +105,12 @@ git clone https://github.com/aalemoro/Concha.git && cd Concha && make install
 ```
 
 `make install` compiles a release build, assembles `Concha.app` (ad-hoc
-signed) and copies it into `/Applications`. Launch it once; from then on it
-starts at login. Launching it again while it runs brings the widget to the
-front.
+signed) and copies it into `/Applications`.
+
+Either way: launch it once, and from then on it starts at login. The widget
+appears in the bottom-right corner of the desktop — under your windows, so
+look there, or press **⌃⌥T**. Launching Concha again while it runs also
+brings the widget to the front.
 
 ## 🔒 Good to know
 
@@ -122,6 +152,11 @@ Sources/Concha      the app — panel, terminal, rain view, hot key, menu
 Tests/ConchaKitTests
 scripts/            Info.plist template, icon generator
 ```
+
+## 🙏 Acknowledgements
+
+Terminal emulation is [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm)
+by Miguel de Icaza (MIT) — see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## 📄 License
 

@@ -45,6 +45,7 @@ app: build icon
 	@if [ -d "$(BUILD_DIR)/SwiftTerm_SwiftTerm.bundle" ]; then \
 		cp -R "$(BUILD_DIR)/SwiftTerm_SwiftTerm.bundle" "$(APP_DIR)/Contents/Resources/"; \
 	fi
+	@cp THIRD-PARTY-NOTICES.md "$(APP_DIR)/Contents/Resources/"
 	@sed -e "s/@VERSION@/$(VERSION)/g" -e "s/@BUILD@/$(BUILD)/g" scripts/Info.plist > "$(APP_DIR)/Contents/Info.plist"
 	@printf 'APPL????' > "$(APP_DIR)/Contents/PkgInfo"
 	@codesign --force --deep --sign - "$(APP_DIR)"
