@@ -1,6 +1,6 @@
 //
 //  main.swift
-//  Concha — a terminal that lives on your desktop, like a widget
+//  Deskterm — a terminal that lives on your desktop, like a widget
 //
 //  Created by Alessandro Gaudio.
 //  MIT License.

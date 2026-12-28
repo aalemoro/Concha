@@ -2,7 +2,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "Concha",
+    name: "Deskterm",
     platforms: [
         .macOS(.v14)
     ],
@@ -14,21 +14,21 @@ let package = Package(
         // Logica pura, senza AppKit: griglia dei widget, timer di inattività,
         // modello della "pioggia". È la parte coperta dai test.
         .target(
-            name: "ConchaKit",
-            path: "Sources/ConchaKit"
+            name: "DesktermKit",
+            path: "Sources/DesktermKit"
         ),
         .executableTarget(
-            name: "Concha",
+            name: "Deskterm",
             dependencies: [
-                "ConchaKit",
+                "DesktermKit",
                 .product(name: "SwiftTerm", package: "SwiftTerm")
             ],
-            path: "Sources/Concha"
+            path: "Sources/Deskterm"
         ),
         .testTarget(
-            name: "ConchaKitTests",
-            dependencies: ["ConchaKit"],
-            path: "Tests/ConchaKitTests"
+            name: "DesktermKitTests",
+            dependencies: ["DesktermKit"],
+            path: "Tests/DesktermKitTests"
         )
     ]
 )

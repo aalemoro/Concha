@@ -1,6 +1,6 @@
 //
 //  RainView.swift
-//  Concha
+//  Deskterm
 //
 //  The idle animation: a slow rain of terminal glyphs laid over the
 //  terminal. It only draws — the session underneath is untouched — and it
@@ -8,7 +8,7 @@
 //
 
 import AppKit
-import ConchaKit
+import DesktermKit
 import CoreText
 
 final class RainView: NSView {

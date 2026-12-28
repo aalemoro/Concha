@@ -1,13 +1,14 @@
 //
 //  ShellTerminalView.swift
-//  Concha
+//  Deskterm
 //
 //  The terminal itself: SwiftTerm's emulator wired to the user's own login
 //  shell through a pseudo-terminal. The shell is restarted when it exits,
-//  because a widget that is "always there" cannot end up as a dead prompt.
+//  because a terminal that is "always there" cannot end up as a dead prompt.
 //
 
 import AppKit
+import Darwin
 import SwiftTerm
 
 final class ShellTerminalView: LocalProcessTerminalView {
@@ -20,16 +21,16 @@ final class ShellTerminalView: LocalProcessTerminalView {
     private var startedAt: TimeInterval = 0
     private var quickExits = 0
 
-    override init(frame: CGRect) {
+    init(frame: CGRect, fontSize: CGFloat) {
         super.init(frame: frame)
-        configure()
+        configure(fontSize: fontSize)
     }
 
     required init?(coder: NSCoder) {
         fatalError("ShellTerminalView is created in code")
     }
 
-    private func configure() {
+    private func configure(fontSize: CGFloat) {
         let observer = ProcessObserver { [weak self] in self?.shellExited() }
         processObserver = observer
         processDelegate = observer
@@ -46,7 +47,7 @@ final class ShellTerminalView: LocalProcessTerminalView {
         // keyboards @ # [ ] { } ~ are all behind it.
         optionAsMetaKey = false
 
-        // A widget is small: don't spend two columns on a scroll bar.
+        // Space is tight: don't spend two columns on a scroll bar.
         // Scrolling back with the wheel or trackpad works the same.
         for case let scroller as NSScroller in subviews {
             scroller.isHidden = true
@@ -58,7 +59,7 @@ final class ShellTerminalView: LocalProcessTerminalView {
         caretColor = Theme.accent
         selectedTextBackgroundColor = Theme.selection
         installColors(Theme.ansi)
-        font = Theme.font(size: Settings.shared.fontSize)
+        font = Theme.font(size: fontSize)
     }
 
     // MARK: - Shell lifecycle
@@ -81,10 +82,11 @@ final class ShellTerminalView: LocalProcessTerminalView {
         }
         if host["HOME"] == nil { environment.append("HOME=\(NSHomeDirectory())") }
         environment.append("SHELL=\(shell)")
-        environment.append("TERM_PROGRAM=Concha")
+        environment.append("TERM_PROGRAM=Deskterm")
         environment.append("TERM_PROGRAM_VERSION=\(Settings.shared.appVersion)")
         environment.append(contentsOf: extraEnvironment)
 
+        shellName = (shell as NSString).lastPathComponent
         startedAt = ProcessInfo.processInfo.systemUptime
         startProcess(
             executable: shell,
@@ -112,6 +114,38 @@ final class ShellTerminalView: LocalProcessTerminalView {
         startShell()
     }
 
+    // MARK: - What is running, and where
+
+    /// The shell program's own name ("zsh").
+    private(set) var shellName = ""
+
+    /// The folder the shell is in right now. Asked to the system, so it
+    /// works with any shell and needs nothing added to the user's dotfiles.
+    var workingDirectory: String? {
+        let pid = process.shellPid
+        guard process.running, pid > 0 else { return nil }
+        var info = proc_vnodepathinfo()
+        let size = Int32(MemoryLayout<proc_vnodepathinfo>.size)
+        guard proc_pidinfo(pid, PROC_PIDVNODEPATHINFO, 0, &info, size) == size else { return nil }
+        let path = withUnsafePointer(to: &info.pvi_cdir.vip_path) { pointer in
+            pointer.withMemoryRebound(to: CChar.self, capacity: Int(MAXPATHLEN)) { String(cString: $0) }
+        }
+        return path.isEmpty ? nil : path
+    }
+
+    /// The program in the foreground of the terminal: the shell itself at a
+    /// prompt, otherwise whatever it is running ("vim", "npm", "ssh").
+    var foregroundProgram: String? {
+        let descriptor = process.childfd
+        guard process.running, descriptor >= 0 else { return nil }
+        let group = tcgetpgrp(descriptor)
+        guard group > 0 else { return nil }
+        var name = [CChar](repeating: 0, count: 256)
+        guard proc_name(group, &name, UInt32(name.count)) > 0 else { return nil }
+        let program = String(cString: name)
+        return program.isEmpty ? nil : program
+    }
+
     // MARK: - Font
 
     func setFontSize(_ size: CGFloat) {
@@ -128,7 +162,7 @@ final class ShellTerminalView: LocalProcessTerminalView {
     private func shellExited() {
         // `exit`, ⌃D, or the shell crashed: bring a new one up. If it keeps
         // dying straight away (a broken profile, a missing shell) stop
-        // trying, so the widget doesn't spin.
+        // trying, so it doesn't spin.
         let lifetime = ProcessInfo.processInfo.systemUptime - startedAt
         quickExits = lifetime < 2 ? quickExits + 1 : 0
         guard quickExits < 3 else {

@@ -1,8 +1,8 @@
 //
 //  WidgetGrid.swift
-//  ConchaKit
+//  DesktermKit
 //
-//  The native desktop-widget grid, and the footprints Concha can take on it.
+//  The native desktop-widget grid, and the footprints Deskterm can take on it.
 //  Pure geometry: every rect is in AppKit screen coordinates (origin at the
 //  bottom-left, y growing upwards).
 //
@@ -10,8 +10,8 @@
 import CoreGraphics
 
 /// The fixed footprints of the widget: the same two a native desktop widget
-/// can have at this width, so Concha lines up with macOS's own widgets (and
-/// with Rota).
+/// can have at this width, so Deskterm lines up with macOS's own widgets (and
+/// with Desktune).
 public enum WidgetSize: String, CaseIterable, Sendable {
     /// 2 × 1 grid slots — a medium native widget. A few lines of terminal.
     case medium

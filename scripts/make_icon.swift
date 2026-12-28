@@ -1,6 +1,6 @@
 //
 //  make_icon.swift
-//  Draws Concha's icon — a cyan prompt on a dark tile — and writes the
+//  Draws Deskterm's icon — a cyan prompt on a dark tile — and writes the
 //  .iconset that `iconutil` turns into AppIcon.icns.
 //
 //  Usage: swift scripts/make_icon.swift design/AppIcon.iconset

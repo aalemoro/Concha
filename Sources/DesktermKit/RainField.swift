@@ -1,6 +1,6 @@
 //
 //  RainField.swift
-//  ConchaKit
+//  DesktermKit
 //
 //  The model behind the idle animation: one falling "drop" per column, each
 //  with a bright head and a fading trail of glyphs. No drawing here — the

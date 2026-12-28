@@ -1,6 +1,6 @@
 //
 //  HotKey.swift
-//  Concha
+//  Deskterm
 //
 //  A system-wide keyboard shortcut. Uses the Carbon hot-key API, which is
 //  still the only one that needs no Accessibility permission.

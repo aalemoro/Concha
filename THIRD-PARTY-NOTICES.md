@@ -1,6 +1,6 @@
 # Third-party notices
 
-Concha includes the following open-source software.
+Deskterm includes the following open-source software.
 
 ## SwiftTerm
 

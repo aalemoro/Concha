@@ -1,6 +1,6 @@
 //
 //  IdleTracker.swift
-//  ConchaKit
+//  DesktermKit
 //
 //  Decides when the widget is "at rest". Activity is anything that touches
 //  the terminal's content: a key, a click, or new output from the shell.

@@ -5,15 +5,15 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleExecutable</key>
-	<string>Concha</string>
+	<string>Deskterm</string>
 	<key>CFBundleIdentifier</key>
-	<string>io.github.aalemoro.concha</string>
+	<string>io.github.aalemoro.deskterm</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Concha</string>
+	<string>Deskterm</string>
 	<key>CFBundleDisplayName</key>
-	<string>Concha</string>
+	<string>Deskterm</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -35,16 +35,16 @@
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>A command you ran in Concha wants to control another app.</string>
+	<string>A command you ran in Deskterm wants to control another app.</string>
 	<key>NSDesktopFolderUsageDescription</key>
-	<string>A command you ran in Concha wants to access your Desktop folder.</string>
+	<string>A command you ran in Deskterm wants to access your Desktop folder.</string>
 	<key>NSDocumentsFolderUsageDescription</key>
-	<string>A command you ran in Concha wants to access your Documents folder.</string>
+	<string>A command you ran in Deskterm wants to access your Documents folder.</string>
 	<key>NSDownloadsFolderUsageDescription</key>
-	<string>A command you ran in Concha wants to access your Downloads folder.</string>
+	<string>A command you ran in Deskterm wants to access your Downloads folder.</string>
 	<key>NSRemovableVolumesUsageDescription</key>
-	<string>A command you ran in Concha wants to access a removable volume.</string>
+	<string>A command you ran in Deskterm wants to access a removable volume.</string>
 	<key>NSNetworkVolumesUsageDescription</key>
-	<string>A command you ran in Concha wants to access a network volume.</string>
+	<string>A command you ran in Deskterm wants to access a network volume.</string>
 </dict>
 </plist>

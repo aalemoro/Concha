@@ -1,21 +1,26 @@
 //
 //  AppDelegate.swift
-//  Concha
+//  Deskterm
 //
-//  Owns the widget panel and the app lifecycle. No Dock icon, no menu bar
-//  item: everything lives in the widget's right-click menu, and launching
-//  the app again (Spotlight, Launchpad) brings the widget to the front.
+//  Owns the app lifecycle and the desktop widget; the edge drawer has its
+//  own controller. No Dock icon, no menu bar item: everything lives in the
+//  right-click menus (AppDelegate+Menu.swift), and launching the app again
+//  (Spotlight, Launchpad) brings a terminal to the front.
 //
 
 import AppKit
-import ConchaKit
+import DesktermKit
 import ServiceManagement
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
-    private(set) var panel: ConchaPanel!
+    /// The desktop widget.
+    private(set) var panel: TerminalPanel!
     private(set) var widget: WidgetView!
     var terminal: ShellTerminalView { widget.terminal }
+
+    /// The terminal that slides out of a screen edge.
+    private(set) var drawer: DrawerController!
 
     let settings = Settings.shared
     private let grid = WidgetGrid.native
@@ -30,27 +35,44 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private var snapWork: DispatchWorkItem?
     private var suppressSnap = false
 
-    private let contextMenu = NSMenu()
+    let widgetMenu = NSMenu()
+    let drawerMenu = NSMenu()
+    /// The terminal the open menu belongs to.
+    var menuTerminal: ShellTerminalView?
 
     /// Set when the app runs its scripted self-test (see SelfTest.swift).
     var selfTestDirectory: URL?
+    /// Set when the app is only posing for screenshots (see SelfTest.swift).
+    var pose: [String]?
+    /// A scripted run leaves the user's shortcut, pointer and saved
+    /// position alone.
+    var isScriptedRun: Bool { selfTestDirectory != nil || pose != nil }
 
     // MARK: - Lifecycle
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
 
-        if let path = ProcessInfo.processInfo.environment["CONCHA_SELFTEST"], !path.isEmpty {
+        if let path = ProcessInfo.processInfo.environment["DESKTERM_SELFTEST"], !path.isEmpty {
             selfTestDirectory = URL(fileURLWithPath: path, isDirectory: true)
         }
+        pose = ProcessInfo.processInfo.environment["DESKTERM_DEMO"]?
+            .split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
 
         setUpPanel()
+        setUpDrawer()
         if let directory = selfTestDirectory {
-            terminal.extraEnvironment = selfTestShellEnvironment(in: directory)
+            let environment = selfTestShellEnvironment(in: directory)
+            terminal.extraEnvironment = environment
+            drawer.terminal.extraEnvironment = environment
         }
         terminal.startShell()
+        drawer.terminal.startShell()
         startIdleTimer()
         registerHotKey()
+        if !isScriptedRun {
+            drawer.startWatchingPointer()
+        }
 
         NotificationCenter.default.addObserver(
             self, selector: #selector(screensChanged),
@@ -64,34 +86,44 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             try? SMAppService.mainApp.register()
         }
 
-        if selfTestDirectory != nil { runSelfTest() }
+        if selfTestDirectory != nil {
+            runSelfTest()
+        } else if let pose {
+            strikePose(pose)
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         false
     }
 
-    /// Launching Concha again while it's running brings the widget forward —
-    /// the way to find it when it is buried under windows.
+    /// Launching Deskterm again while it's running brings a terminal forward:
+    /// the way to find the widget when it is buried under windows. With both
+    /// the widget and the drawer turned off there would be no way back in,
+    /// so the widget returns.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        summon()
+        if !settings.showWidget, settings.drawerEdge == nil {
+            setWidgetVisible(true)
+        }
+        bringUpTerminal()
         return false
     }
 
     func applicationWillTerminate(_ notification: Notification) {
         terminal.terminate()
+        drawer.terminal.terminate()
     }
 
-    /// True when running from Concha.app (not the bare binary used in tests).
-    private var isBundledApp: Bool {
-        Bundle.main.bundleIdentifier != nil && selfTestDirectory == nil
+    /// True when running from Deskterm.app (not the bare binary used in tests).
+    var isBundledApp: Bool {
+        Bundle.main.bundleIdentifier != nil && !isScriptedRun
     }
 
     // MARK: - Panel
 
     private func setUpPanel() {
         let size = settings.widgetSize.dimensions
-        panel = ConchaPanel(
+        panel = TerminalPanel(
             contentRect: NSRect(origin: .zero, size: size),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
@@ -106,7 +138,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         panel.animationBehavior = .none
         panel.delegate = self
         panel.onUserActivity = { [weak self] in self?.noteActivity() }
-        panel.onCommandKey = { [weak self] key in self?.handleCommandKey(key) ?? false }
+        panel.onCommandKey = { [weak self] key in
+            guard let self else { return false }
+            return self.handleCommandKey(key, in: self.terminal)
+        }
         applyPlacement()
 
         widget = WidgetView(frame: NSRect(origin: .zero, size: size))
@@ -119,15 +154,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             self.panel.makeFirstResponder(self.terminal)
         }
 
-        contextMenu.delegate = self
-        terminal.menu = contextMenu
-        widget.rain.menu = contextMenu
+        widgetMenu.delegate = self
+        terminal.menu = widgetMenu
+        widget.rain.menu = widgetMenu
 
         // Remember where the user put it (not during the self-test).
         let hadSavedFrame: Bool
-        if selfTestDirectory == nil {
-            hadSavedFrame = UserDefaults.standard.string(forKey: "NSWindow Frame ConchaPanel") != nil
-            panel.setFrameAutosaveName("ConchaPanel")
+        if !isScriptedRun {
+            hadSavedFrame = UserDefaults.standard.string(forKey: "NSWindow Frame DesktermWidget") != nil
+            panel.setFrameAutosaveName("DesktermWidget")
         } else {
             hadSavedFrame = false
         }
@@ -145,14 +180,51 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             self?.scheduleSnap()
         }
 
-        panel.orderFrontRegardless()
+        if settings.showWidget {
+            panel.orderFrontRegardless()
+        }
         panel.makeFirstResponder(terminal)
+    }
+
+    /// Puts the widget on the desktop or takes it away. Its shell keeps
+    /// running either way.
+    func setWidgetVisible(_ visible: Bool) {
+        settings.showWidget = visible
+        if visible {
+            applyPlacement()
+            panel.orderFrontRegardless()
+        } else {
+            summoned = false
+            panel.orderOut(nil)
+        }
+    }
+
+    // MARK: - Edge drawer
+
+    private func setUpDrawer() {
+        drawer = DrawerController(edge: settings.drawerEdge, size: settings.drawerSize)
+        drawer.panel.onCommandKey = { [weak self] key in
+            guard let self else { return false }
+            return self.handleCommandKey(key, in: self.drawer.terminal)
+        }
+        drawerMenu.delegate = self
+        drawer.terminal.menu = drawerMenu
+    }
+
+    func setDrawerEdge(_ edge: ScreenEdge?) {
+        settings.drawerEdge = edge
+        drawer.edge = edge
+    }
+
+    func setDrawerSize(_ size: DrawerSize) {
+        settings.drawerSize = size
+        drawer.size = size
     }
 
     /// Desktop-widget placement: above macOS's own desktop widgets (+3; they
     /// sit at +2) yet far below every normal window. While summoned, or with
     /// "Keep on Top", the widget rides above all windows instead.
-    private func applyPlacement() {
+    func applyPlacement() {
         guard let panel else { return }
         if summoned || settings.keepOnTop {
             panel.level = .floating
@@ -191,6 +263,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         settings.widgetSize = size
         // No animation: every intermediate width would make the shell
         // redraw its prompt, leaving a trail of half-wrapped copies.
+        applyWidgetSize(size, animate: false)
+    }
+
+    /// A size for this run only, without touching the stored choice.
+    func applyPosedWidgetSize(_ size: WidgetSize) {
         applyWidgetSize(size, animate: false)
     }
 
@@ -257,17 +334,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     // MARK: - Hot key: bring the widget up, send it back
 
     private func registerHotKey() {
-        guard selfTestDirectory == nil else { return }
+        guard !isScriptedRun else { return }
         hotKey = HotKey(keyCode: settings.hotKeyCode, modifiers: settings.hotKeyModifiers) { [weak self] in
-            self?.toggleSummon()
+            self?.bringUpTerminal()
         }
         if hotKey == nil {
-            NSLog("Concha: the shortcut %@ is taken by another app", hotKeyDescription)
+            NSLog("Deskterm: the shortcut %@ is taken by another app", hotKeyDescription)
         }
     }
 
     var hotKeyDescription: String {
         HotKey.describe(keyCode: settings.hotKeyCode, modifiers: settings.hotKeyModifiers)
+    }
+
+    /// The shortcut gives you a terminal now: the widget when it is on the
+    /// desktop, otherwise the drawer. Pressed again, it sends it back.
+    func bringUpTerminal() {
+        if settings.showWidget {
+            toggleSummon()
+        } else {
+            drawer.toggle()
+        }
     }
 
     func toggleSummon() {
@@ -311,7 +398,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     private func checkIdle() {
-        guard !widget.rain.isRaining,
+        guard panel.isVisible,
+              !widget.rain.isRaining,
               idle.isIdle(at: ProcessInfo.processInfo.systemUptime),
               !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         else { return }
@@ -332,9 +420,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         noteActivity()
     }
 
-    // MARK: - ⌘ shortcuts (the widget has no menu bar)
+    // MARK: - ⌘ shortcuts (the app has no menu bar)
 
-    private func handleCommandKey(_ key: String) -> Bool {
+    private func handleCommandKey(_ key: String, in terminal: ShellTerminalView) -> Bool {
         switch key {
         case "c":
             guard terminal.selection.active else { return false }
@@ -344,151 +432,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         case "a":
             terminal.selectAll(self)
         case "k":
-            clearScreen()
+            clearScreen(of: terminal)
         case "+", "=":
-            changeFontSize(by: 1)
+            changeFontSize(of: terminal, by: 1)
         case "-":
-            changeFontSize(by: -1)
+            changeFontSize(of: terminal, by: -1)
         case "0":
-            setFontSize(Settings.defaultFontSize)
+            resetFontSize(of: terminal)
         default:
             return false
         }
         return true
     }
 
-    private func clearScreen() {
+    func clearScreen(of terminal: ShellTerminalView) {
         // ⌃L: the shell clears the screen and redraws its prompt.
         terminal.send(txt: "\u{0C}")
     }
 
-    private func changeFontSize(by delta: CGFloat) {
-        setFontSize(settings.fontSize + delta)
+    /// The widget and the drawer each remember their own text size.
+    func changeFontSize(of terminal: ShellTerminalView, by delta: CGFloat) {
+        let current = terminal === drawer.terminal ? settings.drawerFontSize : settings.fontSize
+        setFontSize(current + delta, of: terminal)
     }
 
-    private func setFontSize(_ size: CGFloat) {
+    func resetFontSize(of terminal: ShellTerminalView) {
+        let size = terminal === drawer.terminal ? Settings.defaultDrawerFontSize : Settings.defaultFontSize
+        setFontSize(size, of: terminal)
+    }
+
+    private func setFontSize(_ size: CGFloat, of terminal: ShellTerminalView) {
         let clamped = min(max(size, Settings.fontSizeRange.lowerBound), Settings.fontSizeRange.upperBound)
-        settings.fontSize = clamped
+        if terminal === drawer.terminal {
+            settings.drawerFontSize = clamped
+        } else {
+            settings.fontSize = clamped
+        }
         terminal.setFontSize(clamped)
-    }
-
-    // MARK: - Right-click menu
-
-    func menuNeedsUpdate(_ menu: NSMenu) {
-        menu.removeAllItems()
-        menu.autoenablesItems = false
-
-        let copy = add(L("Copy", "Copia"), #selector(menuCopy), to: menu, key: "c")
-        copy.isEnabled = terminal.selection.active
-        add(L("Paste", "Incolla"), #selector(menuPaste), to: menu, key: "v")
-        add(L("Select All", "Seleziona tutto"), #selector(menuSelectAll), to: menu, key: "a")
-        add(L("Clear", "Pulisci"), #selector(menuClear), to: menu, key: "k")
-        menu.addItem(.separator())
-
-        add(L("New Session", "Nuova sessione"), #selector(menuNewSession), to: menu)
-        menu.addItem(.separator())
-
-        let sizeMenu = NSMenu()
-        for size in WidgetSize.allCases {
-            let title = size == .medium ? L("Medium", "Medio") : L("Large", "Grande")
-            let item = add(title, #selector(menuSize(_:)), to: sizeMenu)
-            item.representedObject = size.rawValue
-            item.state = settings.widgetSize == size ? .on : .off
-        }
-        addSubmenu(L("Size", "Dimensione"), sizeMenu, to: menu)
-
-        let textMenu = NSMenu()
-        add(L("Bigger", "Più grande"), #selector(menuTextBigger), to: textMenu, key: "+")
-        add(L("Smaller", "Più piccolo"), #selector(menuTextSmaller), to: textMenu, key: "-")
-        add(L("Default", "Predefinito"), #selector(menuTextReset), to: textMenu, key: "0")
-        addSubmenu(L("Text Size", "Dimensione testo"), textMenu, to: menu)
-
-        let idleMenu = NSMenu()
-        let off = add(L("Off", "Disattivata"), #selector(menuIdle(_:)), to: idleMenu)
-        off.representedObject = 0.0
-        off.state = settings.idleTimeout == nil ? .on : .off
-        for seconds in Settings.idleChoices {
-            let item = add(Self.durationLabel(seconds), #selector(menuIdle(_:)), to: idleMenu)
-            item.representedObject = seconds
-            item.state = settings.idleTimeout == seconds ? .on : .off
-        }
-        idleMenu.addItem(.separator())
-        add(L("Show Now", "Mostra ora"), #selector(menuIdleNow), to: idleMenu)
-        addSubmenu(L("Idle Animation", "Animazione a riposo"), idleMenu, to: menu)
-        menu.addItem(.separator())
-
-        let onTop = add(L("Keep on Top", "Sempre in primo piano"), #selector(menuKeepOnTop), to: menu)
-        onTop.state = settings.keepOnTop ? .on : .off
-        let login = add(L("Launch at Login", "Avvia al login"), #selector(menuLaunchAtLogin), to: menu)
-        login.state = launchesAtLogin ? .on : .off
-        login.isEnabled = isBundledApp
-
-        let hint = NSMenuItem(
-            title: L("Bring to front: \(hotKeyDescription)", "Porta in primo piano: \(hotKeyDescription)"),
-            action: nil, keyEquivalent: ""
-        )
-        hint.isEnabled = false
-        menu.addItem(hint)
-        let move = NSMenuItem(title: L("Move: ⌘-drag", "Sposta: ⌘-trascina"), action: nil, keyEquivalent: "")
-        move.isEnabled = false
-        menu.addItem(move)
-        menu.addItem(.separator())
-
-        add(L("Quit Concha", "Esci da Concha"), #selector(menuQuit), to: menu)
-    }
-
-    @discardableResult
-    private func add(_ title: String, _ action: Selector, to menu: NSMenu, key: String = "") -> NSMenuItem {
-        let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
-        item.target = self
-        menu.addItem(item)
-        return item
-    }
-
-    private func addSubmenu(_ title: String, _ submenu: NSMenu, to menu: NSMenu) {
-        submenu.autoenablesItems = false
-        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
-        item.submenu = submenu
-        menu.addItem(item)
-    }
-
-    private static func durationLabel(_ seconds: TimeInterval) -> String {
-        seconds < 60
-            ? L("After \(Int(seconds)) seconds", "Dopo \(Int(seconds)) secondi")
-            : (seconds == 60
-                ? L("After 1 minute", "Dopo 1 minuto")
-                : L("After \(Int(seconds / 60)) minutes", "Dopo \(Int(seconds / 60)) minuti"))
-    }
-
-    @objc private func menuCopy() { terminal.copy(self) }
-    @objc private func menuPaste() { terminal.paste(self) }
-    @objc private func menuSelectAll() { terminal.selectAll(self) }
-    @objc private func menuClear() { clearScreen() }
-    @objc private func menuNewSession() { terminal.restartShell() }
-    @objc private func menuTextBigger() { changeFontSize(by: 1) }
-    @objc private func menuTextSmaller() { changeFontSize(by: -1) }
-    @objc private func menuTextReset() { setFontSize(Settings.defaultFontSize) }
-    @objc private func menuQuit() { NSApp.terminate(nil) }
-
-    @objc private func menuSize(_ sender: NSMenuItem) {
-        guard let raw = sender.representedObject as? String, let size = WidgetSize(rawValue: raw) else { return }
-        setWidgetSize(size)
-    }
-
-    @objc private func menuIdle(_ sender: NSMenuItem) {
-        guard let seconds = sender.representedObject as? TimeInterval else { return }
-        setIdleTimeout(seconds > 0 ? seconds : nil)
-    }
-
-    @objc private func menuIdleNow() {
-        // After the menu's own click has been counted as activity.
-        DispatchQueue.main.async { [weak self] in self?.widget.rain.start() }
-    }
-
-    @objc private func menuKeepOnTop() {
-        settings.keepOnTop.toggle()
-        applyPlacement()
-        panel.orderFrontRegardless()
     }
 
     // MARK: - Launch at login
@@ -497,7 +477,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         SMAppService.mainApp.status == .enabled
     }
 
-    @objc private func menuLaunchAtLogin() {
+    func toggleLaunchAtLogin() {
         do {
             if SMAppService.mainApp.status == .enabled {
                 try SMAppService.mainApp.unregister()
@@ -505,7 +485,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                 try SMAppService.mainApp.register()
             }
         } catch {
-            NSLog("Concha: launch-at-login toggle failed: \(error)")
+            NSLog("Deskterm: launch-at-login toggle failed: \(error)")
         }
     }
 }

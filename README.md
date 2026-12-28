@@ -1,12 +1,13 @@
 <p align="center">
-  <img src="design/logo.png" width="128" alt="Concha icon" />
+  <img src="design/logo.png" width="128" alt="Deskterm icon" />
 </p>
 
-<h1 align="center">Concha</h1>
+<h1 align="center">Deskterm</h1>
 
 <p align="center">
-  A terminal that lives on your desktop, like a widget.<br/>
-  <em>concha</em> · Latin for "shell"
+  A terminal that is always there: a widget on your desktop,<br/>
+  and a drawer that slides out of the screen edge.<br/>
+  <em>Formerly Concha.</em>
 </p>
 
 <p align="center">
@@ -18,30 +19,61 @@
 ---
 
 <p align="center">
-  <img src="docs/large.png" width="300" alt="Concha, large size" />
-  &nbsp;&nbsp;
-  <img src="docs/idle.png" width="300" alt="Concha at rest, with the idle rain" />
+  <img src="docs/drawer.png" width="520" alt="The edge terminal: a header with the current folder and a pin, and the shell below" />
 </p>
+<p align="center"><em>The edge terminal. Push the pointer against the side of the screen and it slides out; move away and it goes back.</em></p>
 
 <p align="center">
-  <img src="docs/medium.png" width="300" alt="Concha, medium size" />
+  <img src="docs/large.png" width="270" alt="The desktop widget, large size" />
+  &nbsp;&nbsp;
+  <img src="docs/idle.png" width="270" alt="The desktop widget at rest, with the idle rain" />
 </p>
-<p align="center"><em>Large, large at rest, and medium — the footprints of native macOS widgets.</em></p>
+<p align="center">
+  <img src="docs/medium.png" width="270" alt="The desktop widget, medium size" />
+</p>
+<p align="center"><em>The desktop widget: large, large at rest, and medium — the footprints of native macOS widgets.</em></p>
 
-**Concha** puts a real terminal on your desktop, in the footprint of a native
-macOS widget. It sits just above the wallpaper and under your windows, on
-every Space, always in the same place — click it and type. When you leave it
-alone, a slow rain of glyphs falls over it until you come back.
+**Deskterm** gives you a real terminal without opening one. Two ways in, each
+with its own shell:
 
-It is the sibling of [Rota](https://github.com/aalemoro/Rota), and behaves the
-same way: fixed position, native grid, no Dock icon.
+- **The edge terminal.** Push the pointer against a side of the screen and a
+  terminal slides out with the keyboard, right where your hand is. Run the
+  command, move the pointer away, and it slides back. The shell keeps running
+  while it is hidden, so it returns exactly as you left it.
+- **The desktop widget.** A terminal in the footprint of a native macOS
+  widget, just above the wallpaper and under your windows, on every Space,
+  always in the same place. Click it and type. When you leave it alone, a
+  slow rain of glyphs falls over it until you come back.
+
+Use both, or switch either one off. It is the sibling of
+[Desktune](https://github.com/aalemoro/Desktune) and behaves the same way: no
+Dock icon, no menu bar item, nothing to manage.
 
 ## ✨ Features
 
-- 🐚 **A real shell** — your own login shell (zsh with your `~/.zshrc`,
-  `~/.zprofile`…) on a real pseudo-terminal. Colours, `vim`, `htop`, `ssh`,
-  everything a terminal runs. Emulation by
-  [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm).
+### The edge terminal
+
+- 🫳 **Out when you reach for it** — rest the pointer against the edge for a
+  moment and the drawer comes out, centred on the pointer, with the keyboard.
+  Left, right, top or bottom: your choice.
+- 🫴 **Back when you move away** — no button to press. A text selection
+  dragged past the border, or an open menu, does not send it back.
+- 📌 **Pin it** when you want it to stay, with the pin in its header.
+- 🧭 **A header that knows where you are** — the shell's current folder and
+  the program in the foreground (`zsh`, `vim`, `npm`…), read from the system:
+  nothing to add to your dotfiles.
+- 🎯 **Hard to trigger by accident** — it ignores drags that end at the edge,
+  and leaves the corners to macOS's hot corners.
+- 📐 **Three sizes**, tall on the sides and wide on top and bottom, and its
+  own text size.
+
+<p align="center">
+  <img src="docs/drawer-top.png" width="640" alt="The edge terminal at the top of the screen: a wide drawer under the menu bar" />
+</p>
+<p align="center"><em>From the top or the bottom edge, the drawer is wide.</em></p>
+
+### The desktop widget
+
 - 🖥 **A true desktop widget** — above the wallpaper, below every window,
   visible on all Spaces, back after every reboot.
 - 📐 **Native widget sizes** — medium (2 × 1) and large (2 × 2), snapped to
@@ -55,6 +87,13 @@ same way: fixed position, native grid, no Dock icon.
   untouched; a click, a key or new output brings it straight back. The
   animation pauses whenever the widget is covered, and respects
   *Reduce Motion*.
+
+### Both
+
+- 🐚 **A real shell** — your own login shell (zsh with your `~/.zshrc`,
+  `~/.zprofile`…) on a real pseudo-terminal. Colours, `vim`, `htop`, `ssh`,
+  everything a terminal runs. Emulation by
+  [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm).
 - ♻️ **Never a dead prompt** — `exit` or ⌃D starts a fresh shell.
 - 🫥 **Chrome-free** — no Dock icon, no menu bar item, no window buttons.
   Everything lives in the right-click menu.
@@ -64,41 +103,42 @@ same way: fixed position, native grid, no Dock icon.
 
 | | |
 |---|---|
-| **⌃⌥T** (anywhere) | Bring the widget to the front / send it back |
+| **Pointer against the edge** | Slide the edge terminal out; move away to send it back |
+| **⌃⌥T** (anywhere) | Bring the widget to the front / send it back. With the widget switched off, it opens the edge terminal instead |
 | **⌘-drag** | Move the widget |
 | **⌘C** / **⌘V** | Copy the selection / paste |
 | **⌘K** | Clear the screen |
 | **⌘+** / **⌘−** / **⌘0** | Text bigger / smaller / default |
-| **Right-click** | Size, idle animation, keep on top, launch at login, quit |
+| **Right-click** | Edge and size of the drawer, widget on or off, idle animation, launch at login, quit |
 
 The global shortcut can be changed with `defaults` (a virtual key code and a
 Carbon modifier mask), then relaunch:
 
 ```bash
 # ⌃⌥T is key code 17 with modifiers 6144 (control 4096 + option 2048)
-defaults write io.github.aalemoro.concha hotKeyCode -int 17
+defaults write io.github.aalemoro.deskterm hotKeyCode -int 17
 ```
 
 ## 📦 Install
 
 ### Option 1 — Download the app
 
-1. Grab **`Concha-x.y.z-macOS.zip`** from the
-   [latest release](https://github.com/aalemoro/Concha/releases/latest)
+1. Grab **`Deskterm-x.y.z-macOS.zip`** from the
+   [latest release](https://github.com/aalemoro/Deskterm/releases/latest)
    (Apple silicon).
-2. Unzip it and drag **Concha.app** into **Applications**.
+2. Unzip it and drag **Deskterm.app** into **Applications**.
 3. First launch: the build is ad-hoc signed, so macOS blocks it once. Clear
    the quarantine flag, then open it:
 
    ```bash
    # Tells Gatekeeper you trust the app you just downloaded
-   xattr -dr com.apple.quarantine /Applications/Concha.app
+   xattr -dr com.apple.quarantine /Applications/Deskterm.app
    ```
 
 ### Option 2 — Homebrew
 
 ```bash
-brew install --cask aalemoro/tap/concha
+brew install --cask aalemoro/tap/deskterm
 ```
 
 Recent Homebrew versions refuse casks from a tap you haven't trusted yet: run
@@ -108,29 +148,44 @@ too).
 
 ### Option 3 — Build from source
 
-Concha builds with the Swift toolchain alone — Xcode is not needed, the
+Deskterm builds with the Swift toolchain alone — Xcode is not needed, the
 Command Line Tools are enough.
 
 ```bash
-git clone https://github.com/aalemoro/Concha.git && cd Concha && make install
+git clone https://github.com/aalemoro/Deskterm.git && cd Deskterm && make install
 ```
 
-`make install` compiles a release build, assembles `Concha.app` (ad-hoc
+`make install` compiles a release build, assembles `Deskterm.app` (ad-hoc
 signed) and copies it into `/Applications`.
 
 Either way: launch it once, and from then on it starts at login. The widget
 appears in the bottom-right corner of the desktop — under your windows, so
-look there, or press **⌃⌥T**. Launching Concha again while it runs also
-brings the widget to the front.
+look there, or press **⌃⌥T**. The edge terminal is on the right edge of the
+screen (the left one if your Dock is on the right): push the pointer against
+it, away from the corners. Launching Deskterm again while it runs also brings
+a terminal to the front.
+
+**Coming from Concha?** Deskterm is the same app under a new name. Quit and
+delete Concha.app, then install Deskterm: on first launch it takes over
+Concha's settings and the widget's position. With Homebrew, uninstall the
+`concha` cask first.
 
 ## 🔒 Good to know
 
 - **Not sandboxed.** A terminal has to run your shell with your permissions,
-  so Concha cannot be sandboxed and cannot ship on the Mac App Store.
+  so Deskterm cannot be sandboxed and cannot ship on the Mac App Store.
+- **No permissions to grant.** The edge terminal only needs to know where the
+  pointer is, which macOS lets any app follow. Deskterm never reads keys typed
+  in other apps.
 - **Privacy prompts.** The first time a command touches Desktop, Documents or
-  Downloads, macOS asks whether *Concha* may access that folder — the same
+  Downloads, macOS asks whether *Deskterm* may access that folder — the same
   prompt Terminal shows. Rebuilding the app (ad-hoc signature) makes macOS
   ask again.
+- **Edges macOS already uses.** The top edge is the menu bar's, the bottom
+  one usually the Dock's, and with Stage Manager the left one shows its
+  strip. The drawer works there too, but the side that is free is the most
+  comfortable. Where two displays touch there is no edge to push against:
+  the drawer uses the outer ones.
 - **Clipboard.** Programs can copy *to* the clipboard (OSC 52), but a
   program's request to *read* it is refused: otherwise any file you `cat`
   could read what you last copied.
@@ -140,7 +195,7 @@ brings the widget to the front.
 ## 🛠 Development
 
 ```bash
-make test       # unit tests: grid snapping, idle timer, rain model
+make test       # unit tests: drawer geometry and open/close rule, grid, idle timer, rain
 ```
 
 ```bash
@@ -151,18 +206,21 @@ make selftest   # scripted run of the real app, with snapshots and a report
 make run        # build and launch from ./build
 ```
 
-`make selftest` starts the app, types commands into a shell with a throwaway
-configuration (nothing reaches your history file), waits for the
+`make selftest` starts the app and types commands into shells with a
+throwaway configuration (nothing reaches your history file). It waits for the
 idle animation, wakes it with new output, a click and a key, uses the
-bring-to-front path, runs `exit`, changes size — and writes PNG snapshots plus
-`report.json` into `build/selftest`. The app draws itself, so no
-screen-recording permission is involved.
+bring-to-front path, runs `exit`, changes size; then it works the edge
+terminal with a pointer of its own — the real one is never moved — checking
+that it comes out, takes the keys, keeps its session, goes back, stays when
+pinned and ignores corners and drags. It writes PNG snapshots plus
+`report.json` into `build/selftest`. It takes the keyboard twice, for a
+fraction of a second each time, to check that it can.
 
 ```
-Sources/ConchaKit   pure logic, no AppKit — WidgetGrid, IdleTracker, RainField
-Sources/Concha      the app — panel, terminal, rain view, hot key, menu
-Tests/ConchaKitTests
-scripts/            Info.plist template, icon generator
+Sources/DesktermKit   pure logic, no AppKit — EdgeDrawer, WidgetGrid, IdleTracker, RainField
+Sources/Deskterm      the app — widget, edge drawer, terminal, rain view, hot key, menus
+Tests/DesktermKitTests
+scripts/              Info.plist template, icon generator
 ```
 
 ## 🙏 Acknowledgements

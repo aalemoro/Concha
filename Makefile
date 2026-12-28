@@ -1,6 +1,6 @@
-APP_NAME    = Concha
-VERSION     = 1.0.1
-BUILD       = 2
+APP_NAME    = Deskterm
+VERSION     = 2.0.0
+BUILD       = 3
 BUILD_DIR   = .build/release
 APP_DIR     = build/$(APP_NAME).app
 
@@ -70,7 +70,7 @@ run: app
 ## permission needed: the app draws itself.
 selftest: build
 	@rm -rf build/selftest && mkdir -p build/selftest
-	CONCHA_SELFTEST="$(CURDIR)/build/selftest" "$(BUILD_DIR)/$(APP_NAME)"
+	DESKTERM_SELFTEST="$(CURDIR)/build/selftest" "$(BUILD_DIR)/$(APP_NAME)"
 	@cat build/selftest/report.json
 
 ## Zip the app for a GitHub release.

@@ -1,6 +1,6 @@
 import CoreGraphics
 import Testing
-@testable import ConchaKit
+@testable import DesktermKit
 
 /// Deterministic generator, so the rain tests always see the same field.
 struct SeededGenerator: RandomNumberGenerator {
