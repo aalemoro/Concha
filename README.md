@@ -52,7 +52,8 @@ with its own shell:
 
 Use both, or switch either one off: click the Dock icon and the Settings
 window has a switch for each. It is the sibling of
-[Desktune](https://github.com/aalemoro/Desktune).
+[Desktune](https://github.com/aalemoro/Desktune); the two share a desktop at
+[deskapps.vercel.app](https://deskapps.vercel.app).
 
 <p align="center">
   <img src="docs/settings.png" width="340" alt="The Settings window: a switch, an edge and a size for the edge terminal; a switch, a size and the idle animation for the widget" />
