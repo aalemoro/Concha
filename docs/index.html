@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deskterm: a terminal at the edge of your Mac's screen</title>
-<meta name="description" content="Push the pointer against the side of the screen and a terminal slides out. Move away and it's gone. Deskterm is free and open source, for macOS 14 and later.">
+<meta name="description" content="Rest the pointer against the side of the screen and a terminal grows out of the edge. Move away and it's gone. Deskterm is free and open source, for macOS 14 and later.">
 <meta property="og:title" content="Deskterm: a terminal at the edge of your Mac's screen">
-<meta property="og:description" content="Push the pointer against the side of the screen and a terminal slides out. Move away and it's gone. Free and open source.">
+<meta property="og:description" content="Rest the pointer against the side of the screen and a terminal grows out of the edge. Move away and it's gone. Free and open source.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://deskterm.vercel.app/og.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -21,30 +21,81 @@
 <header class="top">
   <a class="brand" href="#top"><svg viewBox="0 0 30 20" aria-hidden="true"><path d="M3 3l8 7-8 7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="15" y="14" width="12" height="4" rx="1.4" fill="#EDE6FF"/></svg>Deskterm</a>
   <nav aria-label="Main">
+    <a href="#motion">How it moves</a>
     <a href="#widget">Widget</a>
-    <a href="#keys">Keys</a>
     <a href="#install">Install</a>
     <a href="https://github.com/aalemoro/Deskterm">GitHub</a>
+    <a href="https://deskapps.vercel.app">More apps</a>
   </nav>
 </header>
 
 <main id="main">
 <section class="hero" id="top">
-  <h1>A terminal at the edge of your screen</h1>
-  <p class="lede">Push the pointer against the side of your Mac's screen and a terminal slides out, with the keyboard already in it. Run the command, move away, and it's gone. The shell keeps running for next time.</p>
-  <p class="cta"><a class="btn" href="#install">Install Deskterm</a> <button class="btn line" type="button" data-open>Open the terminal</button></p>
-  <p class="fine">Free and open source. For macOS 14 and later, on Apple silicon.</p>
-  <p class="nudge" aria-hidden="true"><span>This page has one too.<br>Push your pointer against this edge.</span><i></i><i></i><i></i></p>
+  <div class="pitch">
+    <h1>A terminal at the edge of your screen</h1>
+    <p class="lede">Rest the pointer against the side of your Mac's screen and a terminal grows out of the edge, with the keyboard already in it. Run the command, move away, and it's gone. The shell keeps running for next time.</p>
+    <p class="cta"><a class="btn" href="#install">Install Deskterm</a> <button class="btn line" type="button" data-open>Open the terminal</button></p>
+    <p class="fine">Free and open source. For macOS 14 and later, on Apple silicon.</p>
+  </div>
+
+  <figure class="show" aria-label="A Mac desktop: the pointer rests on the edge of the screen, a terminal grows out of it, a command runs, the pointer moves away and the terminal is gone.">
+    <div class="stage" aria-hidden="true">
+      <div class="screen">
+        <div class="mbar"><b>Finder</b><span>File</span><span>Edit</span><span>View</span><span>Go</span><span>Window</span><i></i><span class="clock">9:41</span></div>
+        <div class="win a"><p><i></i><i></i><i></i></p><u style="width:46%"></u><u style="width:71%"></u><u style="width:58%"></u><u style="width:64%;margin-left:7%"></u><u style="width:39%;margin-left:7%"></u><u style="width:52%"></u><u style="width:30%"></u><u style="width:67%;margin-left:7%"></u><u style="width:44%"></u></div>
+        <div class="win b"><p><i></i><i></i><i></i></p><u style="width:38%;height:16px"></u><u style="width:88%"></u><u style="width:81%"></u><u style="width:60%"></u><s></s></div>
+        <div class="dock"><i></i><i></i><i></i><i class="me"></i><i></i><i></i></div>
+        <div class="stage-host">
+          <div class="stage-term">
+            <header class="bar"><svg class="mark" viewBox="0 0 30 20" aria-hidden="true"><path d="M3 3l8 7-8 7" fill="none" stroke="#A78BFA" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="15" y="14" width="12" height="4" rx="1.4" fill="#EDE6FF"/></svg><span class="cwd"><em>~/Developer/</em>site</span><span class="badge">zsh</span><span class="grow"></span><span class="pin"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.2 1.8h5.6M6 1.8v5L4 9.4h8L10 6.8v-5M8 9.4v5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="pin"><svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></header>
+            <div class="term"><div class="out"></div><div class="line"><span class="ps1"></span><span class="typed"></span><span class="caret"></span></div></div>
+          </div>
+        </div>
+        <svg class="cursor" viewBox="0 0 16 22"><path d="M1.5 1.5v16l4.2-3.9 2.7 6.3 2.6-1.1-2.7-6.2h5.6z" fill="#0B0812" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></svg>
+      </div>
+    </div>
+    <figcaption>
+      <span class="edges" role="group" aria-label="The edge the terminal comes out of, here and on this page">
+        <button type="button" data-edge="left" aria-pressed="false">Left</button>
+        <button type="button" data-edge="right" aria-pressed="true">Right</button>
+        <button type="button" data-edge="top" aria-pressed="false">Top</button>
+        <button type="button" data-edge="bottom" aria-pressed="false">Bottom</button>
+      </span>
+      <span class="nudge">This page has one too: rest your pointer against its <b data-edge-name>right</b> edge.</span>
+    </figcaption>
+  </figure>
+</section>
+
+<section class="motion" id="motion">
+  <h2>Nothing slides. It grows out of the edge</h2>
+  <p class="lede">These are the real thing, caught at three moments. From the first to the last is under half a second; the way back takes less than two tenths.</p>
+  <ol class="frames">
+    <li>
+      <img src="frame-seam.png" width="556" height="512" alt="A short violet line lit on the right edge of the screen" loading="lazy">
+      <h3>Rest the pointer on the edge</h3>
+      <p>A seam lights up under it: the edge answering. Brush past, or arrive mid-drag, and nothing more happens.</p>
+    </li>
+    <li>
+      <img src="frame-half.png" width="556" height="512" alt="A dark tab swelling out of the edge, the terminal's text still faint inside it" loading="lazy">
+      <h3>It swells into a terminal</h3>
+      <p>Right where the pointer is, along the edge first and then outwards. The text rides out with it, start of the line first.</p>
+    </li>
+    <li>
+      <img src="frame-out.png" width="556" height="512" alt="The terminal at rest: a tab joined to the screen edge, with a header and a shell" loading="lazy">
+      <h3>It lands, with the keyboard</h3>
+      <p>Type at once. Move the pointer away and it sinks back into the seam before you have looked elsewhere.</p>
+    </li>
+  </ol>
 </section>
 
 <section class="rules">
   <h2>It stays out of the way until you reach for it</h2>
   <dl class="facts">
-    <div><dt>Gone the moment you move away</dt><dd>No button to close it and no waiting. Drag a selection past its border or open its menu, and it knows you haven't left.</dd></div>
+    <div><dt>Gone the moment you move away</dt><dd>No button to press and no waiting. Drag a selection past its border or open its menu, and it knows you haven't left.</dd></div>
     <div><dt>Hard to open by accident</dt><dd>It waits for the pointer to rest against the edge, ignores a drag that ends there, and leaves the corners to macOS.</dd></div>
-    <div><dt>Any edge you like</dt><dd>Left, right, top or bottom. It comes out where your pointer is, tall on the sides and wide on top and bottom. Type <code>edge left</code> in the terminal on this page to move it.</dd></div>
+    <div><dt>Any edge you like</dt><dd>Left, right, top or bottom. It comes out where your pointer is, tall on the sides and wide on top and bottom.</dd></div>
     <div><dt>It knows where you are</dt><dd>The header shows the folder your shell is in and the program that's running. Nothing to add to your dotfiles.</dd></div>
-    <div><dt>Pin it when you need it to stay</dt><dd>Following a log, copying from a browser: press the pin and it holds still until you unpin it.</dd></div>
+    <div><dt>Pin it when you need it to stay</dt><dd>Following a log, copying from a browser: press the pin and it holds still. The arrow next to it sends it back.</dd></div>
     <div><dt>Your own shell</dt><dd>Your login shell with your own settings, on a real terminal. Colours, vim, htop, ssh: everything a terminal runs.</dd></div>
   </dl>
 </section>
@@ -52,14 +103,17 @@
 <section class="widget" id="widget">
   <div class="words">
     <h2>Or keep one on the desktop</h2>
-    <p>The same terminal as a desktop widget: above the wallpaper, under your windows, on every Space, in the sizes of Apple's own widgets. Click it and type.</p>
+    <p>The same terminal as a desktop widget: above the wallpaper, under your windows, on every Space, in the sizes of Apple's own widgets. Click it and type. A line at the bottom says where the shell is and what it's running.</p>
     <p>Leave it alone for two minutes and a slow rain of characters falls over it. The session underneath is untouched, and a key or a click brings it straight back.</p>
     <p class="fine">Use the widget, the edge terminal, or both. Each has its own shell.</p>
   </div>
   <figure>
-    <img src="large.png" width="360" height="360" alt="The Deskterm widget on the desktop, with a few commands run in it" loading="lazy">
-    <img src="idle.png" width="360" height="360" alt="The same widget at rest, covered by falling violet characters" loading="lazy">
-    <figcaption>In use, and after two minutes alone.</figcaption>
+    <div class="desk-widget" aria-hidden="true">
+      <div class="term"><div class="out"></div><div class="line"><span class="ps1"></span><span class="typed"></span><span class="caret"></span></div></div>
+      <div class="strip"><svg class="mark" viewBox="0 0 30 20" aria-hidden="true"><path d="M3 3l8 7-8 7" fill="none" stroke="#A78BFA" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="15" y="14" width="12" height="4" rx="1.4" fill="#EDE6FF"/></svg><span class="cwd"><em>~/Developer/</em>site</span><span class="grow"></span><span class="badge">zsh</span></div>
+      <canvas></canvas>
+    </div>
+    <figcaption><span data-widget-state>In use.</span> <button type="button" class="link" data-widget-skip>Skip two minutes</button></figcaption>
   </figure>
 </section>
 
@@ -77,6 +131,7 @@
   <table>
     <tbody>
       <tr><th scope="row"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>T</kbd></th><td>Bring a terminal to you from anywhere, and send it back. It works on this page too.</td></tr>
+      <tr><th scope="row"><kbd>esc</kbd></th><td>On this page only: send the demo terminal back.</td></tr>
       <tr><th scope="row"><kbd>⌘</kbd><kbd>K</kbd></th><td>Clear the screen.</td></tr>
       <tr><th scope="row"><kbd>⌘</kbd><kbd>+</kbd> <kbd>⌘</kbd><kbd>−</kbd></th><td>Bigger or smaller text. The widget and the edge terminal each remember their own.</td></tr>
       <tr><th scope="row"><kbd>⌘</kbd><kbd>,</kbd></th><td>Settings.</td></tr>
@@ -107,7 +162,7 @@
     <p>Unzip it and drag Deskterm into Applications. This build isn't notarized by Apple, so macOS blocks it the first time: run the line below once, then open it.</p>
     <p><a class="btn" href="download/Deskterm.zip" download>Download Deskterm</a></p>
     <div class="cmd"><code>xattr -dr com.apple.quarantine /Applications/Deskterm.app</code><button type="button" class="copy">Copy</button></div>
-    <p class="fine">Version 2.1.0, 1.5 MB.</p>
+    <p class="fine">Version 2.2.0, 1.5 MB.</p>
   </div>
 </section>
 
@@ -117,7 +172,7 @@
     <details><summary>Does it need any permission?</summary><p>No. It only needs to know where the pointer is, which macOS lets any app follow. It never reads what you type in other apps. The first time a command touches Desktop, Documents or Downloads, macOS asks about that folder, as it does for Terminal.</p></details>
     <details><summary>Does it replace Terminal or iTerm?</summary><p>It doesn't try to. Keep your terminal for long sessions, and use Deskterm for the command you'd otherwise open a window for.</p></details>
     <details><summary>The edge terminal opens when I don't want it. How do I turn it off?</summary><p>Click Deskterm in the Dock and switch off Edge terminal, or right-click the Dock icon. You can also move it to another edge.</p></details>
-    <details><summary>What happens to my command when the terminal slides away?</summary><p>It keeps running. The shell stays alive while the terminal is hidden, and comes back exactly as you left it.</p></details>
+    <details><summary>What happens to my command when the terminal goes back?</summary><p>It keeps running. The shell stays alive while the terminal is hidden, and comes back exactly as you left it.</p></details>
     <details><summary>Does it work with more than one display?</summary><p>Yes. It uses the outer edges: where two displays touch, the pointer just crosses over, so there's nothing to push against.</p></details>
     <details><summary>What does it cost?</summary><p>Nothing. It's open source under the MIT licence.</p></details>
     <details><summary>How do I remove it?</summary><p>Right-click a terminal or the Dock icon, choose Quit, then drag Deskterm from Applications to the Trash.</p></details>
@@ -127,26 +182,30 @@
 
 <footer>
   <p>Deskterm is free and open source. <a href="https://github.com/aalemoro/Deskterm">Source on GitHub</a>.</p>
-  <p>From the maker of <a href="https://desktune.vercel.app">Desktune</a>, the music widget for your desktop.</p>
+  <p>From the maker of <a href="https://desktune.vercel.app">Desktune</a>, the music widget for your desktop. <a href="https://deskapps.vercel.app">All the apps</a>.</p>
 </footer>
 
 <div class="seam" aria-hidden="true"></div>
 
-<section class="drawer" id="drawer" aria-label="Demo terminal" inert>
-  <header class="bar">
-    <svg class="mark" viewBox="0 0 30 20" aria-hidden="true"><path d="M3 3l8 7-8 7" fill="none" stroke="#A78BFA" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="15" y="14" width="12" height="4" rx="1.4" fill="#EDE6FF"/></svg>
-    <span class="cwd">~</span>
-    <span class="badge">zsh</span>
-    <span class="grow"></span>
-    <button class="pin" type="button" aria-pressed="false" aria-label="Keep the terminal open"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.2 1.8h5.6M6 1.8v5L4 9.4h8L10 6.8v-5M8 9.4v5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-  </header>
-  <div class="term">
-    <div class="out" role="log" aria-live="polite"></div>
-    <div class="line"><span class="ps1"></span><span class="typed"></span><span class="caret"></span></div>
-    <input class="keys-in" type="text" aria-label="Terminal input" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">
-  </div>
-</section>
+<div class="edge-host" id="edge-host">
+  <section class="drawer" id="drawer" aria-label="Demo terminal" inert>
+    <header class="bar">
+      <svg class="mark" viewBox="0 0 30 20" aria-hidden="true"><path d="M3 3l8 7-8 7" fill="none" stroke="#A78BFA" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="15" y="14" width="12" height="4" rx="1.4" fill="#EDE6FF"/></svg>
+      <span class="cwd">~</span>
+      <span class="badge">zsh</span>
+      <span class="grow"></span>
+      <button class="pin" type="button" data-pin aria-pressed="false" aria-label="Keep the terminal open"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.2 1.8h5.6M6 1.8v5L4 9.4h8L10 6.8v-5M8 9.4v5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="pin" type="button" data-back aria-label="Send the terminal back"><svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </header>
+    <div class="term">
+      <div class="out" role="log" aria-live="polite"></div>
+      <div class="line"><span class="ps1"></span><span class="typed"></span><span class="caret"></span></div>
+      <input class="keys-in" type="text" aria-label="Terminal input" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">
+    </div>
+  </section>
+</div>
 
+<script src="tab.js" defer></script>
 <script src="app.js" defer></script>
 </body>
 </html>

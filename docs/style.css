@@ -51,17 +51,41 @@ kbd{display:inline-block;min-width:1.9em;text-align:center;font:500 .9rem/1.9 va
 
 main>section{padding:0 var(--pad);margin-top:clamp(88px,13vw,168px)}
 
-/* Hero: the copy keeps to the left, the right is left clear for what comes out of it. */
-main>.hero{position:relative;margin-top:0;min-height:calc(100svh - 70px);display:grid;align-content:center;gap:26px;padding-bottom:70px}
+/* Hero: the pitch on the left, and a small desktop that shows the gesture by itself. */
+main>.hero{margin-top:0;min-height:calc(100svh - 70px);display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:center;gap:40px clamp(28px,4.5vw,72px);padding-bottom:64px}
+.pitch{display:grid;gap:24px}
+.hero h1{font-size:clamp(2.2rem,4.1vw,3.9rem)}
 .cta{display:flex;flex-wrap:wrap;gap:12px;max-width:none}
-.nudge{display:none;position:absolute;right:26px;top:50%;translate:0 -50%;align-items:center;gap:5px;text-align:right;font-size:.98rem;line-height:1.35;color:var(--mist)}
-.nudge span{margin-right:12px}
-.nudge i{width:9px;height:9px;border:solid var(--violet);border-width:2px 2px 0 0;rotate:45deg;opacity:.2;animation:nudge 1.5s infinite}
-.nudge i:nth-of-type(2){animation-delay:.16s}
-.nudge i:nth-of-type(3){animation-delay:.32s}
-@keyframes nudge{30%{opacity:1}70%,to{opacity:.2}}
-body[data-edge=left] .nudge,body[data-edge=top] .nudge,body[data-edge=bottom] .nudge,body.has-opened .nudge{visibility:hidden}
-@media (hover:hover) and (pointer:fine) and (min-width:900px){.nudge{display:flex}}
+.show{min-width:0}
+.stage{position:relative;aspect-ratio:920/575;border-radius:14px;overflow:hidden;background:#0B0813;box-shadow:0 0 0 1px rgb(255 255 255/.12),0 44px 90px -24px rgb(0 0 0/.85),0 0 140px -40px rgb(167 139 250/.4)}
+.screen{position:absolute;left:0;top:0;width:920px;height:575px;transform-origin:0 0;transform:scale(var(--k,.6));background:radial-gradient(110% 80% at 80% 0,#5B3A93 0,transparent 58%),radial-gradient(80% 60% at 8% 4%,rgb(176 69 124/.5),transparent 62%),linear-gradient(#1A1030,#07050C 88%)}
+.mbar{position:absolute;inset:0 0 auto;height:24px;display:flex;align-items:center;gap:17px;padding:0 14px;font:500 11.5px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:rgb(255 255 255/.86);background:rgb(18 12 30/.5)}
+.mbar b{font-weight:700}
+.mbar i{flex:1}
+.win{position:absolute;border-radius:11px;background:rgb(23 19 35/.9);box-shadow:0 0 0 1px rgb(255 255 255/.08),0 20px 44px rgb(0 0 0/.45);padding:36px 20px 20px;display:grid;align-content:start;gap:12px}
+.win p{position:absolute;left:13px;top:12px;display:flex;gap:6px;max-width:none}
+.win p i{width:9px;height:9px;border-radius:50%;background:rgb(255 255 255/.18)}
+.win u{display:block;height:7px;border-radius:4px;background:rgb(230 224 245/.13)}
+.win s{display:block;height:96px;border-radius:8px;background:rgb(167 139 250/.1)}
+.win.a{left:64px;top:66px;width:440px;height:330px}
+.win.b{left:390px;top:214px;width:400px;height:272px}
+.dock{position:absolute;left:50%;bottom:8px;translate:-50% 0;display:flex;gap:9px;padding:7px 9px;border-radius:17px;background:rgb(44 36 66/.55);box-shadow:inset 0 0 0 1px rgb(255 255 255/.13)}
+.dock i{width:38px;height:38px;border-radius:10px;background:rgb(255 255 255/.13)}
+.dock i.me{background:url(logo.png) center/122% no-repeat}
+.stage-host{position:absolute;inset:0}
+.stage-term .bar{height:40px;font-size:14.5px;gap:10px;padding:0 12px 0 16px}
+.stage-term .mark{height:13px}
+.stage-term .badge{font-size:12px}
+.stage-term .term{font-size:15px;padding:14px 16px}
+.cursor{position:absolute;left:0;top:0;width:15px;height:21px;z-index:9;transform:translate(330px,330px);transition:transform 0s cubic-bezier(.45,0,.2,1);filter:drop-shadow(0 1px 2px rgb(0 0 0/.55))}
+.show figcaption{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:18px;font-size:.92rem;color:var(--mist)}
+.edges{display:inline-flex;padding:3px;border-radius:10px;background:var(--plum);box-shadow:inset 0 0 0 1px rgb(167 139 250/.22)}
+.edges button{padding:5px 12px;border-radius:7px;font-size:.88rem;font-weight:600;color:var(--mist)}
+.edges button:hover{color:var(--ink)}
+.edges button[aria-pressed=true]{background:rgb(167 139 250/.24);color:var(--ink)}
+.nudge{display:none}
+.nudge b{color:var(--violet);font-weight:600}
+@media (hover:hover) and (pointer:fine){.nudge{display:inline}}
 
 /* The live edge: a seam of light that gets brighter as the pointer gets closer. */
 .seam{--near:.3;position:fixed;z-index:40;pointer-events:none;background:var(--violet);opacity:var(--near);box-shadow:0 0 calc(34px*var(--near)) calc(5px*var(--near)) rgb(167 139 250/.75);transition:opacity .2s}
@@ -69,6 +93,7 @@ body[data-edge=right] .seam{inset:72px 0 72px auto;width:2px}
 body[data-edge=left] .seam{inset:72px auto 72px 0;width:2px}
 body[data-edge=top] .seam{inset:0 72px auto 72px;height:2px}
 body[data-edge=bottom] .seam{inset:auto 72px 0 72px;height:2px}
+body:has(.edge-host.is-showing) .seam{opacity:0}
 @media not ((hover:hover) and (pointer:fine)){.seam{display:none}}
 
 /* What it does */
@@ -76,12 +101,30 @@ body[data-edge=bottom] .seam{inset:auto 72px 0 72px;height:2px}
 .facts dt{font-weight:650;color:var(--violet);margin-bottom:6px}
 .facts dd{color:var(--ink);font-size:1rem}
 
+/* How it moves: three moments of the real thing, in order */
+.motion .lede{margin-top:16px;color:var(--mist);max-width:34em}
+.frames{list-style:none;padding:0;margin-top:44px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px clamp(20px,3vw,44px);max-width:1180px;counter-reset:moment}
+.frames li{display:grid;gap:10px;align-content:start;counter-increment:moment}
+.frames img{width:100%;border-radius:12px;margin-bottom:8px;background:radial-gradient(90% 70% at 100% 0,rgb(91 58 147/.55),transparent 60%),linear-gradient(#15102A,#09070F);box-shadow:inset 0 0 0 1px rgb(255 255 255/.08)}
+.frames h3::before{content:counter(moment);display:inline-block;width:1.5em;font:400 .95em var(--display);color:var(--violet)}
+.frames p{font-size:1rem;color:var(--mist);padding-left:1.7em}
+
 /* Widget */
-main>.widget{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:40px clamp(32px,5vw,80px);align-items:center}
+main>.widget{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:40px clamp(32px,5vw,80px);align-items:center}
 .words{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-content:start}
-.widget figure{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 18px;max-width:580px}
-.widget figure img{filter:drop-shadow(0 18px 34px rgb(0 0 0/.6))}
-.widget figcaption{grid-column:1/-1;font-size:.92rem;color:var(--mist)}
+.widget figure{display:grid;gap:14px;justify-items:start}
+.desk-widget{position:relative;width:min(360px,100%);aspect-ratio:1;border-radius:22px;overflow:hidden;display:flex;flex-direction:column;background:linear-gradient(#130E20,#050409);box-shadow:0 0 0 1px rgb(255 255 255/.1),0 26px 60px rgb(0 0 0/.6)}
+.desk-widget::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(70% 60% at 0 0,rgb(167 139 250/.13),transparent)}
+.desk-widget .term{font-size:11px;padding:10px 12px 6px;cursor:default}
+.desk-widget .caret{opacity:1}
+.strip{position:relative;flex:none;height:22px;display:flex;align-items:center;gap:6px;padding:0 12px 0 14px;border-top:1px solid rgb(255 255 255/.06);font:500 10.5px/1 -apple-system,BlinkMacSystemFont,Hanken,sans-serif}
+.strip .mark{height:9px}
+.strip .badge{font-size:9.5px;padding:3px 6px}
+.desk-widget canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .7s;background:rgb(7 5 12/.74)}
+.desk-widget.is-raining canvas{opacity:1}
+.widget figcaption{font-size:.92rem;color:var(--mist)}
+.link{color:var(--violet);text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:1px}
+.link:hover{color:var(--ink)}
 
 /* Settings */
 main>.settings{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:40px clamp(32px,6vw,96px);align-items:center}
@@ -113,17 +156,28 @@ main>.settings{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);
 
 footer{margin-top:clamp(88px,13vw,168px);padding:34px var(--pad) 60px;border-top:1px solid rgb(230 224 245/.12);font-size:.95rem;color:var(--mist);display:grid;gap:6px}
 
-/* The terminal that comes out of the edge. Measurements follow the app. */
-.drawer{--away:translateX(calc(100% + 28px));position:fixed;z-index:60;display:flex;flex-direction:column;border-radius:18px;overflow:hidden;color:var(--ink);background:linear-gradient(rgb(19 14 32/.93),rgb(5 4 9/.97));-webkit-backdrop-filter:blur(26px) saturate(1.3);backdrop-filter:blur(26px) saturate(1.3);box-shadow:0 0 0 1px rgb(255 255 255/.1),0 26px 60px rgb(0 0 0/.6);visibility:hidden;opacity:0;transform:var(--away);transition:transform .15s cubic-bezier(.5,0,.9,.55),opacity .11s linear,visibility 0s .15s}
-.drawer[data-edge=left]{--away:translateX(calc(-100% - 28px))}
-.drawer[data-edge=top]{--away:translateY(calc(-100% - 28px))}
-.drawer[data-edge=bottom]{--away:translateY(calc(100% + 28px))}
-.drawer.is-out{visibility:visible;opacity:1;transform:none;transition:transform .28s cubic-bezier(.2,1.28,.4,1),opacity .11s linear,visibility 0s}
-.drawer.is-out:focus-within{box-shadow:0 0 0 1px rgb(167 139 250/.6),0 0 20px rgb(167 139 250/.3),0 26px 60px rgb(0 0 0/.6)}
-.drawer::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(70% 60% at 0 0,rgb(167 139 250/.13),transparent)}
-.bar{position:relative;flex:none;height:38px;display:flex;align-items:center;gap:9px;padding:0 10px 0 14px;border-bottom:1px solid rgb(255 255 255/.07);font:500 12.5px/1 -apple-system,BlinkMacSystemFont,Hanken,sans-serif;user-select:none;-webkit-user-select:none}
+/* The tab that grows out of an edge: here in the page's own edge, and on the
+   small desktop. The outline and the motion are drawn by tab.js. */
+.edge-host{position:fixed;inset:0;z-index:60}
+.tab-host{pointer-events:none}
+.tab-host:not(.is-showing)>*{visibility:hidden}
+.tab-art{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.tab-shade{fill:#000;filter:drop-shadow(0 8px 20px rgb(0 0 0/.6))}
+.tab-clip{position:absolute;inset:0;pointer-events:none}
+.tab-clip::before{content:"";position:absolute;inset:0;background:linear-gradient(to left,rgb(34 24 62/.98),rgb(13 10 22/.98) 240px,rgb(7 5 12/.985) 520px)}
+[data-edge=left]>.tab-clip::before{background:linear-gradient(to right,rgb(34 24 62/.98),rgb(13 10 22/.98) 240px,rgb(7 5 12/.985) 520px)}
+[data-edge=top]>.tab-clip::before{background:linear-gradient(to bottom,rgb(34 24 62/.98),rgb(13 10 22/.98) 150px,rgb(7 5 12/.985) 300px)}
+[data-edge=bottom]>.tab-clip::before{background:linear-gradient(to top,rgb(34 24 62/.98),rgb(13 10 22/.98) 150px,rgb(7 5 12/.985) 300px)}
+.stage-host[data-edge=top]>.tab-clip::before{background:linear-gradient(to bottom,transparent 24px,rgb(34 24 62/.98) 24px,rgb(13 10 22/.98) 150px,rgb(7 5 12/.985) 300px)}
+.tab-rim{fill:none;stroke:rgb(255 255 255/.12);stroke-width:1}
+.tab-host:focus-within .tab-rim,.is-typing .tab-rim{stroke:rgb(167 139 250/.6);filter:drop-shadow(0 0 5px rgb(167 139 250/.55))}
+.tab-seam{position:absolute;border-radius:2px;background:var(--violet);box-shadow:0 0 12px 1px rgb(167 139 250/.9);pointer-events:none}
+.tab-body{position:absolute;display:flex;flex-direction:column;color:var(--ink);will-change:transform,opacity}
+.tab-host.is-out .tab-body{pointer-events:auto}
+.bar{position:relative;flex:none;height:36px;display:flex;align-items:center;gap:9px;padding:0 10px 0 14px;border-bottom:1px solid rgb(255 255 255/.07);font:500 12.5px/1 -apple-system,BlinkMacSystemFont,Hanken,sans-serif;user-select:none;-webkit-user-select:none}
 .mark{height:11px;width:auto;flex:none}
-.cwd{color:rgb(230 224 245/.88);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cwd{color:rgb(230 224 245/.94);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cwd em{font-style:normal;color:rgb(230 224 245/.42)}
 .badge{flex:none;font:500 10.5px/1 var(--mono);padding:4px 7px;border-radius:6px;background:rgb(255 255 255/.07);color:rgb(230 224 245/.5)}
 .badge.busy{background:rgb(167 139 250/.16);color:var(--violet)}
 .grow{flex:1}
@@ -132,6 +186,9 @@ footer{margin-top:clamp(88px,13vw,168px);padding:34px var(--pad) 60px;border-top
 .pin:hover{background:rgb(255 255 255/.1);color:var(--ink)}
 .pin[aria-pressed=true]{background:rgb(167 139 250/.18);color:var(--violet)}
 .pin[aria-pressed=true] svg{fill:currentColor}
+[data-edge=left] .chev{rotate:180deg}
+[data-edge=top] .chev{rotate:-90deg}
+[data-edge=bottom] .chev{rotate:90deg}
 .term{position:relative;flex:1;min-height:0;overflow-y:auto;padding:12px 14px;font:400 12px/1.42 var(--mono);cursor:text;scrollbar-width:none;overflow-wrap:anywhere}
 .out>div,.term .line{white-space:pre-wrap}
 .term::-webkit-scrollbar{display:none}
@@ -140,21 +197,24 @@ footer{margin-top:clamp(88px,13vw,168px);padding:34px var(--pad) 60px;border-top
 .term .ok{color:var(--green)}
 .term .hi{color:var(--violet)}
 .caret{display:inline-block;width:.62em;height:1.2em;vertical-align:text-bottom;background:var(--violet);opacity:.35}
-.drawer:focus-within .caret{opacity:1}
+.drawer:focus-within .caret,.is-typing .caret{opacity:1}
 .keys-in{position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px;pointer-events:none}
 
 @media (max-width:480px){
   .top{gap:16px;font-size:.92rem}
   .top nav{flex-wrap:nowrap;gap:14px}
-  .top nav a[href="#keys"]{display:none}
+  .top nav a[href="#motion"],.top nav a[href^="https://deskapps"]{display:none}
+}
+@media (max-width:1000px){
+  main>.hero{grid-template-columns:minmax(0,1fr);min-height:0;padding-top:28px}
 }
 @media (max-width:860px){
+  .frames{grid-template-columns:minmax(0,1fr);max-width:420px}
   main>.widget,main>.settings{grid-template-columns:1fr}
   .settings img{width:min(340px,100%)}
   .keys th{white-space:normal}
 }
 @media (prefers-reduced-motion:reduce){
   :root{scroll-behavior:auto}
-  .nudge i{animation:none;opacity:.7}
-  .drawer,.drawer.is-out{transition:opacity .12s linear,visibility 0s;transform:none}
+  .cursor{display:none}
 }
