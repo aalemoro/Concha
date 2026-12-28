@@ -1,0 +1,160 @@
+@font-face{font-family:Hanken;src:url(fonts/hanken.woff2) format("woff2");font-weight:100 900;font-display:swap}
+
+:root{
+  --void:#07050C;
+  --plum:#130E20;
+  --ink:#E6E0F5;
+  --mist:#A39DB8;
+  --violet:#A78BFA;
+  --green:#7EE0B0;
+  --blue:#7AA2FF;
+  --pad:clamp(20px,5.5vw,88px);
+  /* Monaco: the face Mac terminals wore for twenty years. One weight, wide, a little odd. */
+  --display:Monaco,"SF Mono",ui-monospace,Menlo,Consolas,monospace;
+  --mono:"SF Mono",ui-monospace,Menlo,Consolas,monospace;
+  scroll-behavior:smooth;
+  scroll-padding-top:24px;
+}
+*{box-sizing:border-box;margin:0}
+body{background:var(--void);color:var(--ink);font:400 18px/1.6 Hanken,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit;text-underline-offset:.2em;text-decoration-thickness:1px}
+a:hover{color:var(--violet)}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+img{max-width:100%;height:auto;display:block}
+:focus-visible{outline:2px solid var(--violet);outline-offset:3px;border-radius:6px}
+.skip{position:fixed;left:12px;top:-60px;background:var(--ink);color:var(--void);padding:8px 14px;z-index:99;border-radius:8px}
+.skip:focus{top:8px}
+
+h1,h2{font-family:var(--display);font-weight:400;letter-spacing:-.05em;line-height:1.04;text-wrap:balance}
+h1{font-size:clamp(2.3rem,5.3vw,4.7rem);max-width:13em}
+h2{font-size:clamp(1.7rem,3.1vw,2.6rem);max-width:17em}
+h3{font-size:1.15rem;line-height:1.3;font-weight:650}
+p{max-width:33em;text-wrap:pretty}
+.lede{font-size:1.2rem;max-width:30em}
+.fine{font-size:.92rem;color:var(--mist)}
+code{font:.88em/1.4 var(--mono);color:var(--violet)}
+kbd{display:inline-block;min-width:1.9em;text-align:center;font:500 .9rem/1.9 var(--mono);color:var(--ink);background:var(--plum);border:1px solid rgb(167 139 250/.3);border-bottom-width:2px;border-radius:7px;padding:0 .4em;margin-right:3px}
+
+.btn{display:inline-block;background:var(--violet);color:#0C0816;font-weight:700;padding:.7em 1.2em;border-radius:11px;text-decoration:none;transition:transform .12s}
+.btn:hover{color:#0C0816;background:#B9A3FC}
+.btn:active{transform:scale(.97)}
+.btn.line{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px rgb(230 224 245/.45)}
+.btn.line:hover{color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--violet)}
+
+/* Top. The right corner stays empty: corners belong to macOS. */
+.top{display:flex;align-items:center;gap:clamp(18px,4vw,44px);padding:22px var(--pad);font-size:.98rem}
+.top a{text-decoration:none}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;color:var(--violet)}
+.brand svg{height:17px;width:auto}
+.brand:hover{color:var(--violet)}
+.top nav{display:flex;flex-wrap:wrap;gap:clamp(14px,2.4vw,30px);color:var(--mist)}
+
+main>section{padding:0 var(--pad);margin-top:clamp(88px,13vw,168px)}
+
+/* Hero: the copy keeps to the left, the right is left clear for what comes out of it. */
+main>.hero{position:relative;margin-top:0;min-height:calc(100svh - 70px);display:grid;align-content:center;gap:26px;padding-bottom:70px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;max-width:none}
+.nudge{display:none;position:absolute;right:26px;top:50%;translate:0 -50%;align-items:center;gap:5px;text-align:right;font-size:.98rem;line-height:1.35;color:var(--mist)}
+.nudge span{margin-right:12px}
+.nudge i{width:9px;height:9px;border:solid var(--violet);border-width:2px 2px 0 0;rotate:45deg;opacity:.2;animation:nudge 1.5s infinite}
+.nudge i:nth-of-type(2){animation-delay:.16s}
+.nudge i:nth-of-type(3){animation-delay:.32s}
+@keyframes nudge{30%{opacity:1}70%,to{opacity:.2}}
+body[data-edge=left] .nudge,body[data-edge=top] .nudge,body[data-edge=bottom] .nudge,body.has-opened .nudge{visibility:hidden}
+@media (hover:hover) and (pointer:fine) and (min-width:900px){.nudge{display:flex}}
+
+/* The live edge: a seam of light that gets brighter as the pointer gets closer. */
+.seam{--near:.3;position:fixed;z-index:40;pointer-events:none;background:var(--violet);opacity:var(--near);box-shadow:0 0 calc(34px*var(--near)) calc(5px*var(--near)) rgb(167 139 250/.75);transition:opacity .2s}
+body[data-edge=right] .seam{inset:72px 0 72px auto;width:2px}
+body[data-edge=left] .seam{inset:72px auto 72px 0;width:2px}
+body[data-edge=top] .seam{inset:0 72px auto 72px;height:2px}
+body[data-edge=bottom] .seam{inset:auto 72px 0 72px;height:2px}
+@media not ((hover:hover) and (pointer:fine)){.seam{display:none}}
+
+/* What it does */
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:34px clamp(28px,4vw,60px);margin-top:44px;max-width:1120px}
+.facts dt{font-weight:650;color:var(--violet);margin-bottom:6px}
+.facts dd{color:var(--ink);font-size:1rem}
+
+/* Widget */
+main>.widget{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:40px clamp(32px,5vw,80px);align-items:center}
+.words{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-content:start}
+.widget figure{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 18px;max-width:580px}
+.widget figure img{filter:drop-shadow(0 18px 34px rgb(0 0 0/.6))}
+.widget figcaption{grid-column:1/-1;font-size:.92rem;color:var(--mist)}
+
+/* Settings */
+main>.settings{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:40px clamp(32px,6vw,96px);align-items:center}
+.settings img{width:340px;filter:drop-shadow(0 22px 44px rgb(0 0 0/.65))}
+
+/* Keys */
+.keys table{border-collapse:collapse;margin-top:34px;max-width:760px;width:100%}
+.keys th,.keys td{text-align:left;vertical-align:baseline;padding:13px 0;border-top:1px solid rgb(230 224 245/.12);font-weight:400}
+.keys th{white-space:nowrap;padding-right:clamp(20px,4vw,48px);font-family:var(--mono);font-size:.9rem;color:var(--mist)}
+.keys td{font-size:1rem}
+
+/* Install */
+.install .lede{margin-top:16px;color:var(--mist)}
+.way{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:44px;max-width:760px}
+.cmd{display:flex;align-items:center;gap:12px;background:var(--plum);border:1px solid rgb(167 139 250/.22);border-radius:12px;padding:12px 12px 12px 16px}
+.cmd code{flex:1;min-width:0;overflow-x:auto;white-space:nowrap;color:var(--ink);font-size:.9rem}
+.cmd code::before{content:"❯ ";color:var(--violet)}
+.cmd .copy{flex:none;font-size:.88rem;font-weight:650;padding:6px 12px;border-radius:8px;background:rgb(167 139 250/.16);color:var(--violet)}
+.cmd .copy:hover{background:rgb(167 139 250/.28)}
+
+/* Questions */
+.faq>div{margin-top:30px;max-width:760px}
+.faq details{border-top:1px solid rgb(230 224 245/.12)}
+.faq summary{cursor:pointer;padding:15px 0;font-weight:600;list-style:none;display:flex;gap:14px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::before{content:"+";font-family:var(--mono);color:var(--violet);width:.7em}
+.faq details[open] summary::before{content:"−"}
+.faq details p{padding:0 0 18px 1.65em;color:var(--mist);font-size:1rem}
+
+footer{margin-top:clamp(88px,13vw,168px);padding:34px var(--pad) 60px;border-top:1px solid rgb(230 224 245/.12);font-size:.95rem;color:var(--mist);display:grid;gap:6px}
+
+/* The terminal that comes out of the edge. Measurements follow the app. */
+.drawer{--away:translateX(calc(100% + 28px));position:fixed;z-index:60;display:flex;flex-direction:column;border-radius:18px;overflow:hidden;color:var(--ink);background:linear-gradient(rgb(19 14 32/.93),rgb(5 4 9/.97));-webkit-backdrop-filter:blur(26px) saturate(1.3);backdrop-filter:blur(26px) saturate(1.3);box-shadow:0 0 0 1px rgb(255 255 255/.1),0 26px 60px rgb(0 0 0/.6);visibility:hidden;opacity:0;transform:var(--away);transition:transform .15s cubic-bezier(.5,0,.9,.55),opacity .11s linear,visibility 0s .15s}
+.drawer[data-edge=left]{--away:translateX(calc(-100% - 28px))}
+.drawer[data-edge=top]{--away:translateY(calc(-100% - 28px))}
+.drawer[data-edge=bottom]{--away:translateY(calc(100% + 28px))}
+.drawer.is-out{visibility:visible;opacity:1;transform:none;transition:transform .28s cubic-bezier(.2,1.28,.4,1),opacity .11s linear,visibility 0s}
+.drawer.is-out:focus-within{box-shadow:0 0 0 1px rgb(167 139 250/.6),0 0 20px rgb(167 139 250/.3),0 26px 60px rgb(0 0 0/.6)}
+.drawer::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(70% 60% at 0 0,rgb(167 139 250/.13),transparent)}
+.bar{position:relative;flex:none;height:38px;display:flex;align-items:center;gap:9px;padding:0 10px 0 14px;border-bottom:1px solid rgb(255 255 255/.07);font:500 12.5px/1 -apple-system,BlinkMacSystemFont,Hanken,sans-serif;user-select:none;-webkit-user-select:none}
+.mark{height:11px;width:auto;flex:none}
+.cwd{color:rgb(230 224 245/.88);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{flex:none;font:500 10.5px/1 var(--mono);padding:4px 7px;border-radius:6px;background:rgb(255 255 255/.07);color:rgb(230 224 245/.5)}
+.badge.busy{background:rgb(167 139 250/.16);color:var(--violet)}
+.grow{flex:1}
+.pin{flex:none;width:26px;height:24px;display:grid;place-items:center;border-radius:7px;color:rgb(230 224 245/.55)}
+.pin svg{width:15px;height:15px}
+.pin:hover{background:rgb(255 255 255/.1);color:var(--ink)}
+.pin[aria-pressed=true]{background:rgb(167 139 250/.18);color:var(--violet)}
+.pin[aria-pressed=true] svg{fill:currentColor}
+.term{position:relative;flex:1;min-height:0;overflow-y:auto;padding:12px 14px;font:400 12px/1.42 var(--mono);cursor:text;scrollbar-width:none;overflow-wrap:anywhere}
+.out>div,.term .line{white-space:pre-wrap}
+.term::-webkit-scrollbar{display:none}
+.term .dir{color:var(--blue)}
+.term .dim{color:#8B84A3}
+.term .ok{color:var(--green)}
+.term .hi{color:var(--violet)}
+.caret{display:inline-block;width:.62em;height:1.2em;vertical-align:text-bottom;background:var(--violet);opacity:.35}
+.drawer:focus-within .caret{opacity:1}
+.keys-in{position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px;pointer-events:none}
+
+@media (max-width:480px){
+  .top{gap:16px;font-size:.92rem}
+  .top nav{flex-wrap:nowrap;gap:14px}
+  .top nav a[href="#keys"]{display:none}
+}
+@media (max-width:860px){
+  main>.widget,main>.settings{grid-template-columns:1fr}
+  .settings img{width:min(340px,100%)}
+  .keys th{white-space:normal}
+}
+@media (prefers-reduced-motion:reduce){
+  :root{scroll-behavior:auto}
+  .nudge i{animation:none;opacity:.7}
+  .drawer,.drawer.is-out{transition:opacity .12s linear,visibility 0s;transform:none}
+}

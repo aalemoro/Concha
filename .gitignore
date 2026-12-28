@@ -17,3 +17,5 @@ DerivedData/
 
 # Tooling noise (not part of the project)
 .statamcp/
+.vercel
+.claude/

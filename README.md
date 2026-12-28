@@ -11,6 +11,10 @@
 </p>
 
 <p align="center">
+  🌐 <a href="https://deskterm.vercel.app"><strong>deskterm.vercel.app</strong></a>
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/macOS-14%2B-blue?logo=apple" alt="macOS 14+" />
   <img src="https://img.shields.io/badge/Swift-5.9-orange?logo=swift" alt="Swift 5.9" />
   <img src="https://img.shields.io/badge/license-MIT-lightgrey" alt="MIT" />
@@ -130,6 +134,16 @@ defaults write io.github.aalemoro.deskterm hotKeyCode -int 17
 ```
 
 ## 📦 Install
+
+### The quick way — one line in Terminal
+
+```bash
+curl -fsSL https://deskterm.vercel.app/install.sh | bash
+```
+
+It downloads the latest release, checks its signature, puts it in
+Applications and opens it. [Read the script](docs/install.sh) first if you
+like; it is short.
 
 ### Option 1 — Download the app
 

@@ -76,7 +76,10 @@ selftest: build
 ## Zip the app for a GitHub release.
 zip: app
 	cd build && ditto -c -k --keepParent "$(APP_NAME).app" "$(APP_NAME)-$(VERSION)-macOS.zip"
-	@echo "✅  build/$(APP_NAME)-$(VERSION)-macOS.zip"
+	@# The same file under a name without the version: what the website's
+	@# download link and install script ask the latest release for.
+	@cp "build/$(APP_NAME)-$(VERSION)-macOS.zip" "build/$(APP_NAME).zip"
+	@echo "✅  build/$(APP_NAME)-$(VERSION)-macOS.zip (and build/$(APP_NAME).zip)"
 
 clean:
 	rm -rf .build build
