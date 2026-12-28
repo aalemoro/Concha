@@ -2,9 +2,10 @@
 //  AppDelegate+Menu.swift
 //  Deskterm
 //
-//  The right-click menus. The widget and the drawer each have one: the same
-//  editing commands on top, then what is specific to each, then the choices
-//  that belong to the whole app.
+//  The menus. The widget and the drawer each have a right-click menu: the
+//  same editing commands on top, then what is specific to each, then the
+//  choices that belong to the whole app. The Dock icon has a short menu of
+//  its own, and the menu bar (seen with the Settings window) the usual one.
 //
 
 import AppKit
@@ -53,6 +54,7 @@ extension AppDelegate: NSMenuDelegate {
         let login = add(L("Launch at Login", "Avvia al login"), #selector(menuLaunchAtLogin), to: menu)
         login.state = launchesAtLogin ? .on : .off
         login.isEnabled = isBundledApp
+        add(L("Settings…", "Impostazioni…"), #selector(menuSettings), to: menu, key: ",")
         menu.addItem(.separator())
 
         for line in hints(forDrawer: forDrawer) {
@@ -73,6 +75,63 @@ extension AppDelegate: NSMenuDelegate {
 
     func menuDidClose(_ menu: NSMenu) {
         if menu === drawerMenu { drawer.menuOpen = false }
+    }
+
+    // MARK: - Dock and menu bar
+
+    /// Right-click on the Dock icon: the two switches, without opening anything.
+    func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        let edge = add(L("Edge Terminal", "Terminale dal bordo"), #selector(menuToggleEdge), to: menu)
+        edge.state = settings.drawerEdge == nil ? .off : .on
+        let widgetItem = add(L("Desktop Widget", "Widget sulla scrivania"), #selector(menuToggleWidget), to: menu)
+        widgetItem.state = settings.showWidget ? .on : .off
+        menu.addItem(.separator())
+        add(L("Settings…", "Impostazioni…"), #selector(menuSettings), to: menu)
+        return menu
+    }
+
+    /// The menu bar shown while the Settings window is in front.
+    func makeMainMenu() -> NSMenu {
+        let main = NSMenu()
+
+        let appMenu = NSMenu()
+        appMenu.addItem(
+            withTitle: L("About Deskterm", "Informazioni su Deskterm"),
+            action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: ""
+        )
+        appMenu.addItem(.separator())
+        add(L("Settings…", "Impostazioni…"), #selector(menuSettings), to: appMenu, key: ",")
+        appMenu.addItem(.separator())
+        appMenu.addItem(
+            withTitle: L("Hide Deskterm Settings", "Nascondi le impostazioni di Deskterm"),
+            action: #selector(NSApplication.hide(_:)), keyEquivalent: "h"
+        )
+        appMenu.addItem(.separator())
+        appMenu.addItem(
+            withTitle: L("Quit Deskterm", "Esci da Deskterm"),
+            action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"
+        )
+        let appItem = NSMenuItem()
+        appItem.submenu = appMenu
+        main.addItem(appItem)
+
+        let windowMenu = NSMenu(title: L("Window", "Finestra"))
+        windowMenu.addItem(
+            withTitle: L("Minimize", "Contrai"),
+            action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m"
+        )
+        windowMenu.addItem(
+            withTitle: L("Close", "Chiudi"),
+            action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w"
+        )
+        let windowItem = NSMenuItem()
+        windowItem.submenu = windowMenu
+        main.addItem(windowItem)
+        NSApp.windowsMenu = windowMenu
+
+        return main
     }
 
     // MARK: - Submenus
@@ -171,7 +230,7 @@ extension AppDelegate: NSMenuDelegate {
         return lines
     }
 
-    private static func durationLabel(_ seconds: TimeInterval) -> String {
+    static func durationLabel(_ seconds: TimeInterval) -> String {
         seconds < 60
             ? L("After \(Int(seconds)) seconds", "Dopo \(Int(seconds)) secondi")
             : (seconds == 60
@@ -241,6 +300,14 @@ extension AppDelegate: NSMenuDelegate {
 
     @objc private func menuToggleWidget() {
         setWidgetVisible(!settings.showWidget)
+    }
+
+    @objc private func menuToggleEdge() {
+        setDrawerEnabled(settings.drawerEdge == nil)
+    }
+
+    @objc private func menuSettings() {
+        showSettings()
     }
 
     @objc private func menuEdge(_ sender: NSMenuItem) {

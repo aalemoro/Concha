@@ -44,11 +44,23 @@ extension AppDelegate {
         // Nothing has the keyboard in a pose; draw the carets as if it did.
         terminal.caretViewTracksFocus = false
         drawer.terminal.caretViewTracksFocus = false
+        // A blinking caret is in a different state in every picture.
+        terminal.getTerminal().setCursorStyle(.steadyBlock)
+        drawer.terminal.getTerminal().setCursorStyle(.steadyBlock)
         if let size = words.compactMap(WidgetSize.init(rawValue:)).first {
             applyPosedWidgetSize(size)
         }
         if words.contains("idle") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { self.widget.rain.start() }
+        }
+        if words.contains("settings") {
+            // The bare binary has no icon of its own: borrow the app's.
+            if let path = ProcessInfo.processInfo.environment["DESKTERM_ICON"],
+               let icon = NSImage(contentsOfFile: path) {
+                NSApp.applicationIconImage = icon
+            }
+            settingsWindow.refresh()
+            settingsWindow.window.orderFrontRegardless()
         }
         guard let edge = words.compactMap(ScreenEdge.init(rawValue:)).first else { return }
 
@@ -237,7 +249,11 @@ extension AppDelegate {
             // Moving away sends it back, and the keyboard with it.
             movePointer(to: away)
         }
-        at(1.0) {
+        at(0.45) {
+            // "As soon as the pointer moves away": gone well within half a second.
+            report["drawerGoesBackQuickly"] = !self.drawer.panel.isVisible
+        }
+        at(0.55) {
             report["drawerGoesBackWhenPointerLeaves"] = !self.drawer.isOut && !self.drawer.panel.isVisible
             report["drawerKeyboardAfterLeaving"] = self.drawer.panel.isKeyWindow
             // It took the keyboard once, which is what had to be checked:
@@ -252,6 +268,9 @@ extension AppDelegate {
         at(1.2) {
             let text = self.screenText(of: self.drawer.terminal)
             report["drawerKeyboardReachesShell"] = text.contains("drawer-42")
+            // If someone was typing while the drawer had the keyboard, their
+            // letters are here: the first thing to look at when this fails.
+            report["drawerScreenAfterTyping"] = text.split(separator: "\n").suffix(3).joined(separator: " | ")
             report["drawerKeysStayOutOfWidget"] = !self.screenText().contains("drawer-42")
             report["drawerHeader"] = self.drawer.view.headerText
             self.snapshot("6-drawer", of: self.drawer.panel, in: directory)
@@ -305,6 +324,43 @@ extension AppDelegate {
         }
         at(0.6) {
             report["drawerOffStaysHidden"] = !self.drawer.isOut && !self.drawer.panel.isVisible
+
+            // The Settings window, built but never shown: its switches
+            // drive the same code as the menus.
+            let controls = self.settingsWindow
+            func flip(_ control: NSControl) {
+                if let action = control.action { NSApp.sendAction(action, to: control.target, from: control) }
+            }
+            controls.edgeSwitch.state = .on
+            flip(controls.edgeSwitch)
+            report["settingsTurnsDrawerOn"] = self.drawer.edge != nil
+            controls.edgeControl.selectedSegment = 0
+            flip(controls.edgeControl)
+            report["settingsChoosesEdge"] = self.drawer.edge == .left
+            controls.drawerSizeControl.selectedSegment = 0
+            flip(controls.drawerSizeControl)
+            report["settingsChoosesSize"] = self.drawer.size == .small
+            controls.edgeSwitch.state = .off
+            flip(controls.edgeSwitch)
+            report["settingsTurnsDrawerOff"] = self.drawer.edge == nil && !controls.edgeControl.isEnabled
+            controls.edgeSwitch.state = .on
+            flip(controls.edgeSwitch)
+            report["settingsRemembersEdge"] = self.drawer.edge == .left && controls.edgeControl.isEnabled
+            controls.widgetSwitch.state = .off
+            flip(controls.widgetSwitch)
+            report["settingsHidesWidget"] = !self.panel.isVisible
+            controls.widgetSwitch.state = .on
+            flip(controls.widgetSwitch)
+            report["settingsShowsWidget"] = self.panel.isVisible
+            report["settingsWindowNeverShown"] = !controls.window.isVisible
+            report["settingsWindowSize"] = NSStringFromSize(controls.window.frame.size)
+            if let content = controls.window.contentView,
+               let rep = content.bitmapImageRepForCachingDisplay(in: content.bounds) {
+                content.cacheDisplay(in: content.bounds, to: rep)
+                try? rep.representation(using: .png, properties: [:])?
+                    .write(to: directory.appendingPathComponent("8-settings.png"))
+            }
+            self.setDrawerEdge(nil)
 
             if let data = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]) {
                 try? data.write(to: directory.appendingPathComponent("report.json"))

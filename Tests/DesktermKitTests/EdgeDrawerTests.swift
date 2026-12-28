@@ -118,12 +118,12 @@ import Testing
     }
 
     @Test func shrinksOnASmallScreen() {
-        let small = CGRect(x: 0, y: 40, width: 1024, height: 600)
+        let small = CGRect(x: 0, y: 40, width: 900, height: 600)
         let side = layout.size(.large, edge: .left, visible: small)
         #expect(side.height == 600 - 2 * layout.margin)
-        #expect(side.width == 760)
+        #expect(side.width == 660)
         let top = layout.size(.large, edge: .top, visible: small)
-        #expect(top.width == 1024 - 2 * layout.margin)
+        #expect(top.width == 900 - 2 * layout.margin)
 
         let frame = layout.shownFrame(size: side, edge: .left, pointer: CGPoint(x: 0, y: 300), visible: small)
         #expect(small.contains(frame))
@@ -144,7 +144,7 @@ import Testing
                 #expect(hidden.minX == shown.minX)
             }
         }
-        #expect(size.width == 600)
+        #expect(size.width == 500)
     }
 
     @Test func thePointerAtTheEdgeIsStillWithTheDrawer() {

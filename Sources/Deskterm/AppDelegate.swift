@@ -3,9 +3,9 @@
 //  Deskterm
 //
 //  Owns the app lifecycle and the desktop widget; the edge drawer has its
-//  own controller. No Dock icon, no menu bar item: everything lives in the
-//  right-click menus (AppDelegate+Menu.swift), and launching the app again
-//  (Spotlight, Launchpad) brings a terminal to the front.
+//  own controller. The Dock icon opens the Settings window (and can be
+//  turned off there); the same choices are in the right-click menus
+//  (AppDelegate+Menu.swift).
 //
 
 import AppKit
@@ -35,6 +35,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var snapWork: DispatchWorkItem?
     private var suppressSnap = false
 
+    private(set) lazy var settingsWindow = SettingsWindowController(app: self)
+
     let widgetMenu = NSMenu()
     let drawerMenu = NSMenu()
     /// The terminal the open menu belongs to.
@@ -51,13 +53,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     // MARK: - Lifecycle
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        NSApp.setActivationPolicy(.accessory)
-
         if let path = ProcessInfo.processInfo.environment["DESKTERM_SELFTEST"], !path.isEmpty {
             selfTestDirectory = URL(fileURLWithPath: path, isDirectory: true)
         }
         pose = ProcessInfo.processInfo.environment["DESKTERM_DEMO"]?
             .split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+
+        // A scripted run stays out of the Dock: it is not the user's app.
+        NSApp.setActivationPolicy(settings.showInDock && !isScriptedRun ? .regular : .accessory)
+        NSApp.mainMenu = makeMainMenu()
 
         setUpPanel()
         setUpDrawer()
@@ -97,16 +101,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         false
     }
 
-    /// Launching Deskterm again while it's running brings a terminal forward:
-    /// the way to find the widget when it is buried under windows. With both
-    /// the widget and the drawer turned off there would be no way back in,
-    /// so the widget returns.
+    /// A click on the Dock icon, or launching Deskterm again while it is
+    /// running (Spotlight, Launchpad): the Settings window, where both
+    /// terminals can be turned on and off.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if !settings.showWidget, settings.drawerEdge == nil {
-            setWidgetVisible(true)
-        }
-        bringUpTerminal()
+        showSettings()
         return false
+    }
+
+    func showSettings() {
+        settingsWindow.show()
+    }
+
+    /// With or without the Dock icon. Without it the app is still there:
+    /// launching it again opens the Settings window.
+    func setShowsInDock(_ visible: Bool) {
+        settings.showInDock = visible
+        NSApp.setActivationPolicy(visible ? .regular : .accessory)
+        // Leaving the Dock takes the app out of the foreground, and the
+        // window the switch is in along with it: bring it back.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.settingsWindow.window.isVisible else { return }
+            self.settingsWindow.show()
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -136,6 +153,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         panel.becomesKeyOnlyIfNeeded = false
         panel.isReleasedWhenClosed = false
         panel.animationBehavior = .none
+        // ⌘H hides the Settings window, not the desktop widget.
+        panel.canHide = false
         panel.delegate = self
         panel.onUserActivity = { [weak self] in self?.noteActivity() }
         panel.onCommandKey = { [weak self] key in
@@ -197,6 +216,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             summoned = false
             panel.orderOut(nil)
         }
+        settingsWindow.refresh()
     }
 
     // MARK: - Edge drawer
@@ -214,11 +234,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func setDrawerEdge(_ edge: ScreenEdge?) {
         settings.drawerEdge = edge
         drawer.edge = edge
+        settingsWindow.refresh()
+    }
+
+    /// On: back on the edge it was on. Off: the pointer at the edge of the
+    /// screen means nothing to Deskterm any more.
+    func setDrawerEnabled(_ enabled: Bool) {
+        setDrawerEdge(enabled ? settings.lastDrawerEdge : nil)
     }
 
     func setDrawerSize(_ size: DrawerSize) {
         settings.drawerSize = size
         drawer.size = size
+        settingsWindow.refresh()
     }
 
     /// Desktop-widget placement: above macOS's own desktop widgets (+3; they
@@ -264,6 +292,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         // No animation: every intermediate width would make the shell
         // redraw its prompt, leaving a trail of half-wrapped copies.
         applyWidgetSize(size, animate: false)
+        settingsWindow.refresh()
     }
 
     /// A size for this run only, without touching the stored choice.
@@ -418,9 +447,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         settings.idleTimeout = timeout
         idle.timeout = timeout
         noteActivity()
+        settingsWindow.refresh()
     }
 
-    // MARK: - ⌘ shortcuts (the app has no menu bar)
+    // MARK: - ⌘ shortcuts (a terminal has the keyboard, not the app's menu bar)
 
     private func handleCommandKey(_ key: String, in terminal: ShellTerminalView) -> Bool {
         switch key {
@@ -439,6 +469,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             changeFontSize(of: terminal, by: -1)
         case "0":
             resetFontSize(of: terminal)
+        case ",":
+            showSettings()
         default:
             return false
         }
@@ -487,6 +519,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         } catch {
             NSLog("Deskterm: launch-at-login toggle failed: \(error)")
         }
+        settingsWindow.refresh()
     }
 }
 

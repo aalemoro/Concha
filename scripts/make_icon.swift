@@ -1,6 +1,6 @@
 //
 //  make_icon.swift
-//  Draws Deskterm's icon — a cyan prompt on a dark tile — and writes the
+//  Draws Deskterm's icon — a violet prompt on a black tile — and writes the
 //  .iconset that `iconutil` turns into AppIcon.icns.
 //
 //  Usage: swift scripts/make_icon.swift design/AppIcon.iconset
@@ -41,7 +41,7 @@ func render(pixels: Int) -> Data {
     context.saveGState()
     context.setShadow(offset: CGSize(width: 0, height: -14), blur: 34, color: color(0x000000, 0.38))
     context.addPath(tile)
-    context.setFillColor(color(0x091320))
+    context.setFillColor(color(0x08060E))
     context.fillPath()
     context.restoreGState()
 
@@ -50,7 +50,7 @@ func render(pixels: Int) -> Data {
     context.clip()
     let gradient = CGGradient(
         colorsSpace: CGColorSpace(name: CGColorSpace.sRGB),
-        colors: [color(0x16304A), color(0x091320)] as CFArray,
+        colors: [color(0x241A40), color(0x08060E)] as CFArray,
         locations: [0, 1]
     )!
     context.drawLinearGradient(gradient, start: CGPoint(x: 512, y: 924), end: CGPoint(x: 512, y: 100), options: [])
@@ -62,8 +62,8 @@ func render(pixels: Int) -> Data {
     context.setLineWidth(6)
     context.strokePath()
 
-    // The prompt: a cyan chevron…
-    context.setStrokeColor(color(0x4DD2F5))
+    // The prompt: a violet chevron…
+    context.setStrokeColor(color(0xA78BFA))
     context.setLineWidth(86)
     context.setLineCap(.round)
     context.setLineJoin(.round)
@@ -77,7 +77,7 @@ func render(pixels: Int) -> Data {
         roundedRect: CGRect(x: 556, y: 310, width: 200, height: 84),
         cornerWidth: 24, cornerHeight: 24, transform: nil
     ))
-    context.setFillColor(color(0xE0FAFF))
+    context.setFillColor(color(0xEDE6FF))
     context.fillPath()
 
     NSGraphicsContext.restoreGraphicsState()

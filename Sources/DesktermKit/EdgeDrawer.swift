@@ -26,12 +26,12 @@ public enum DrawerSize: String, CaseIterable, Sendable {
     /// A side drawer is tall, a top or bottom one is wide.
     public func dimensions(on edge: ScreenEdge) -> CGSize {
         switch (self, edge.isVertical) {
-        case (.small, true): return CGSize(width: 460, height: 420)
-        case (.medium, true): return CGSize(width: 600, height: 560)
-        case (.large, true): return CGSize(width: 760, height: 720)
-        case (.small, false): return CGSize(width: 620, height: 260)
-        case (.medium, false): return CGSize(width: 820, height: 340)
-        case (.large, false): return CGSize(width: 1040, height: 440)
+        case (.small, true): return CGSize(width: 400, height: 340)
+        case (.medium, true): return CGSize(width: 500, height: 440)
+        case (.large, true): return CGSize(width: 660, height: 600)
+        case (.small, false): return CGSize(width: 540, height: 220)
+        case (.medium, false): return CGSize(width: 700, height: 280)
+        case (.large, false): return CGSize(width: 920, height: 380)
         }
     }
 }
@@ -167,9 +167,10 @@ public struct DrawerLayout: Sendable, Equatable {
 ///
 /// Out: the pointer rests against the edge for a moment (`dwell`), with no
 /// mouse button held — a drag that reaches the edge must not open it.
-/// Back: the pointer has left the drawer for a moment (`linger`), unless the
-/// drawer is pinned, a button is held (a selection in progress) or a menu
-/// is open.
+/// Back: the pointer has left the drawer, unless the drawer is pinned, a
+/// button is held (a selection in progress) or a menu is open. `linger` is
+/// only long enough to forgive a pointer that slips past the border and
+/// comes straight back: any longer and the drawer feels like it is in the way.
 public struct DrawerTracker: Sendable, Equatable {
 
     public enum Phase: Sendable, Equatable {
@@ -212,7 +213,7 @@ public struct DrawerTracker: Sendable, Equatable {
     /// waits for the pointer to come in before "moved away" can mean anything.
     public private(set) var held = false
 
-    public init(dwell: TimeInterval = 0.16, linger: TimeInterval = 0.35) {
+    public init(dwell: TimeInterval = 0.16, linger: TimeInterval = 0.07) {
         self.dwell = dwell
         self.linger = linger
     }

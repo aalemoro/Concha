@@ -3,7 +3,7 @@
 //  Deskterm
 //
 //  The look shared by the desktop widget and the edge drawer: blurred
-//  wallpaper, a deep-blue gradient, a faint cyan glow in the top corner and
+//  wallpaper, a black-to-violet gradient, a faint glow in the top corner and
 //  a hairline border that lights up when the card has the keyboard.
 //
 
@@ -123,7 +123,7 @@ private final class BorderView: NSView {
         fatalError("BorderView is created in code")
     }
 
-    /// Lit: a cyan line with a soft glow. Unlit: a quiet rim of light.
+    /// Lit: a violet line with a soft glow. Unlit: a quiet rim of light.
     func setLit(_ lit: Bool) {
         layer?.borderColor = lit
             ? Theme.accent.withAlphaComponent(0.60).cgColor

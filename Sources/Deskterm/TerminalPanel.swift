@@ -4,7 +4,8 @@
 //
 //  Borderless, non-activating panel that hosts a terminal: the desktop
 //  widget and the edge drawer are both one of these. It can take the
-//  keyboard without bringing the app (which has no Dock icon) to the front.
+//  keyboard without bringing the app to the front: the app you were in
+//  stays the active one.
 //
 
 import AppKit
@@ -54,7 +55,15 @@ class TerminalPanel: NSPanel {
            onCommandKey?(key) == true {
             return true
         }
-        return super.performKeyEquivalent(with: event)
+        if super.performKeyEquivalent(with: event) {
+            return true
+        }
+        // What the panel does not handle would go on to Deskterm's menu bar,
+        // which belongs to its Settings window. A terminal that has the
+        // keyboard while another app is in front must not quit or hide
+        // Deskterm on ⌘Q, ⌘W, ⌘H or ⌘M: those are swallowed here.
+        return flags == .command
+            && ["q", "w", "h", "m"].contains(event.charactersIgnoringModifiers?.lowercased() ?? "")
     }
 }
 

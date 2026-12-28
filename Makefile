@@ -1,6 +1,6 @@
 APP_NAME    = Deskterm
-VERSION     = 2.0.0
-BUILD       = 3
+VERSION     = 2.1.0
+BUILD       = 4
 BUILD_DIR   = .build/release
 APP_DIR     = build/$(APP_NAME).app
 

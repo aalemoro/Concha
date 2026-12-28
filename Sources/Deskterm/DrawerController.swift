@@ -111,6 +111,7 @@ final class DrawerController: NSObject, NSWindowDelegate {
         panel.becomesKeyOnlyIfNeeded = false
         panel.isReleasedWhenClosed = false
         panel.animationBehavior = .none
+        panel.canHide = false
         panel.movesWithCommandDrag = false
         panel.isMovable = false
         // Above the windows of every app and every full-screen space, but
@@ -120,6 +121,10 @@ final class DrawerController: NSObject, NSWindowDelegate {
         panel.delegate = self
         panel.contentView = view
         panel.initialFirstResponder = terminal
+        // Lay the terminal out before its shell starts: a shell that is
+        // born at one width and resized a moment later leaves the mark of
+        // an unfinished line at the top of the screen.
+        view.layoutSubtreeIfNeeded()
 
         view.onTogglePin = { [weak self] in
             guard let self else { return }
@@ -315,7 +320,7 @@ final class DrawerController: NSObject, NSWindowDelegate {
             panel.alphaValue = 1
             return
         }
-        animate(to: shownFrame.origin, alpha: 1, duration: 0.34, curve: Self.settle, completion: nil)
+        animate(to: shownFrame.origin, alpha: 1, duration: 0.28, curve: Self.settle, completion: nil)
     }
 
     private func conceal(animated: Bool) {
@@ -334,7 +339,7 @@ final class DrawerController: NSObject, NSWindowDelegate {
         }
         let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         let target = reduceMotion ? panel.frame.origin : hiddenFrame.origin
-        animate(to: target, alpha: 0, duration: 0.22, curve: Self.accelerate, completion: finish)
+        animate(to: target, alpha: 0, duration: 0.15, curve: Self.depart, completion: finish)
     }
 
     // MARK: - Animation
@@ -346,8 +351,10 @@ final class DrawerController: NSObject, NSWindowDelegate {
         return 1 + (overshoot + 1) * u * u * u + overshoot * u * u
     }
 
-    private static func accelerate(_ t: Double) -> Double {
-        t * t * t
+    /// Leaves at once and keeps gathering speed. A curve that starts
+    /// slowly would read as the drawer hesitating before it goes.
+    private static func depart(_ t: Double) -> Double {
+        0.45 * t + 0.55 * t * t
     }
 
     /// Moves the panel itself, frame by frame. Its size never changes, so
@@ -369,8 +376,10 @@ final class DrawerController: NSObject, NSWindowDelegate {
                 x: fromOrigin.x + (origin.x - fromOrigin.x) * eased,
                 y: fromOrigin.y + (origin.y - fromOrigin.y) * eased
             ))
-            // The fade runs ahead of the slide on the way in and with it on the way out.
-            let fade = alpha > fromAlpha ? min(1, CGFloat(t) * 2.5) : CGFloat(t)
+            // The fade runs ahead of the slide both ways: the drawer is
+            // readable almost at once coming in, and gone before it has
+            // finished travelling on the way out.
+            let fade = alpha > fromAlpha ? min(1, CGFloat(t) * 2.5) : min(1, CGFloat(t) * 1.35)
             self.panel.alphaValue = fromAlpha + (alpha - fromAlpha) * fade
             if t >= 1 {
                 self.stopAnimation()
@@ -423,7 +432,10 @@ final class DrawerController: NSObject, NSWindowDelegate {
     }
 
     @objc private func screensChanged() {
-        // A display came or went: the old place may no longer exist.
+        // This arrives for a display that came or went, but also every time
+        // the Dock grows by an icon: only the first is a reason to go.
+        guard tracker.isOut, !NSScreen.screens.contains(where: { $0.frame.contains(shownFrame) }) else { return }
+        NSLog("Deskterm: the display the edge terminal was on is gone, closing it")
         close(animated: false)
     }
 }

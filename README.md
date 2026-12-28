@@ -45,9 +45,13 @@ with its own shell:
   always in the same place. Click it and type. When you leave it alone, a
   slow rain of glyphs falls over it until you come back.
 
-Use both, or switch either one off. It is the sibling of
-[Desktune](https://github.com/aalemoro/Desktune) and behaves the same way: no
-Dock icon, no menu bar item, nothing to manage.
+Use both, or switch either one off: click the Dock icon and the Settings
+window has a switch for each. It is the sibling of
+[Desktune](https://github.com/aalemoro/Desktune).
+
+<p align="center">
+  <img src="docs/settings.png" width="340" alt="The Settings window: a switch, an edge and a size for the edge terminal; a switch, a size and the idle animation for the widget" />
+</p>
 
 ## ✨ Features
 
@@ -56,8 +60,9 @@ Dock icon, no menu bar item, nothing to manage.
 - 🫳 **Out when you reach for it** — rest the pointer against the edge for a
   moment and the drawer comes out, centred on the pointer, with the keyboard.
   Left, right, top or bottom: your choice.
-- 🫴 **Back when you move away** — no button to press. A text selection
-  dragged past the border, or an open menu, does not send it back.
+- 🫴 **Back the moment you move away** — no button to press, no waiting. A
+  text selection dragged past the border, or an open menu, does not send it
+  back.
 - 📌 **Pin it** when you want it to stay, with the pin in its header.
 - 🧭 **A header that knows where you are** — the shell's current folder and
   the program in the foreground (`zsh`, `vim`, `npm`…), read from the system:
@@ -95,8 +100,11 @@ Dock icon, no menu bar item, nothing to manage.
   everything a terminal runs. Emulation by
   [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm).
 - ♻️ **Never a dead prompt** — `exit` or ⌃D starts a fresh shell.
-- 🫥 **Chrome-free** — no Dock icon, no menu bar item, no window buttons.
-  Everything lives in the right-click menu.
+- 🖤 **Black and violet** — nearly opaque, so the wallpaper never gets in
+  the way of what you are reading.
+- ⚙️ **Easy to find, easy to switch off** — the Dock icon opens Settings, and
+  its right-click menu has the two switches. The same choices are in each
+  terminal's right-click menu. Prefer no Dock icon? Turn it off in Settings.
 - 🇮🇹 **English and Italian** interface.
 
 ## ⌨️ Shortcuts
@@ -109,7 +117,9 @@ Dock icon, no menu bar item, nothing to manage.
 | **⌘C** / **⌘V** | Copy the selection / paste |
 | **⌘K** | Clear the screen |
 | **⌘+** / **⌘−** / **⌘0** | Text bigger / smaller / default |
-| **Right-click** | Edge and size of the drawer, widget on or off, idle animation, launch at login, quit |
+| **⌘,** | Settings |
+| **Dock icon** | Settings; right-click it to switch the edge terminal or the widget on and off |
+| **Right-click** on a terminal | Edge and size of the drawer, widget on or off, idle animation, launch at login, quit |
 
 The global shortcut can be changed with `defaults` (a virtual key code and a
 Carbon modifier mask), then relaunch:
@@ -162,8 +172,8 @@ Either way: launch it once, and from then on it starts at login. The widget
 appears in the bottom-right corner of the desktop — under your windows, so
 look there, or press **⌃⌥T**. The edge terminal is on the right edge of the
 screen (the left one if your Dock is on the right): push the pointer against
-it, away from the corners. Launching Deskterm again while it runs also brings
-a terminal to the front.
+it, away from the corners. To change the edge, the sizes, or to switch
+either terminal off, click Deskterm's icon in the Dock.
 
 **Coming from Concha?** Deskterm is the same app under a new name. Quit and
 delete Concha.app, then install Deskterm: on first launch it takes over
