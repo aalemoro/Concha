@@ -24,7 +24,6 @@ enum Theme {
 
     /// The desktop widget's corners: the same as a native widget's.
     static let cornerRadius: CGFloat = 22
-    static let drawerCornerRadius: CGFloat = 18
 
     /// The card's own colours, laid over the blurred wallpaper: black, with
     /// a breath of violet towards the top. Nearly opaque: a terminal is

@@ -74,12 +74,13 @@ import Testing
         #expect(DrawerSize.small.dimensions(on: .right).width < DrawerSize.large.dimensions(on: .right).width)
     }
 
-    @Test func restsAgainstItsEdgeWithAGap() {
+    @Test func restsFlushAgainstItsEdge() {
         let size = layout.size(.medium, edge: .right, visible: visible)
         let pointer = CGPoint(x: 1511, y: 500)
 
         let right = layout.shownFrame(size: size, edge: .right, pointer: pointer, visible: visible)
-        #expect(right.maxX == visible.maxX - layout.gap)
+        #expect(layout.gap == 0)
+        #expect(right.maxX == visible.maxX)
         #expect(right.size == size)
 
         let left = layout.shownFrame(size: size, edge: .left, pointer: CGPoint(x: 0, y: 500), visible: visible)
@@ -129,22 +130,26 @@ import Testing
         #expect(small.contains(frame))
     }
 
-    @Test func hidesCompletelyPastItsEdge() {
-        let size = layout.size(.medium, edge: .right, visible: visible)
+    @Test func theWindowHoldsTheFlaresAndTheLanding() {
         for edge in ScreenEdge.allCases {
             let dims = layout.size(.medium, edge: edge, visible: visible)
             let shown = layout.shownFrame(size: dims, edge: edge, pointer: CGPoint(x: 756, y: 500), visible: visible)
-            let hidden = layout.hiddenFrame(shown: shown, edge: edge, screen: screen)
-            #expect(!hidden.intersects(screen))
-            #expect(hidden.size == shown.size)
-            // It only travels across its edge, never along it.
+            let window = layout.windowFrame(shown: shown, edge: edge)
+            #expect(window.contains(shown))
+            // Room for the flares and the shadow along the edge, and for
+            // the landing and the shadow past the free side.
             if edge.isVertical {
-                #expect(hidden.minY == shown.minY)
+                #expect(window.height == shown.height + 2 * layout.shadowRoom)
+                #expect(window.width == shown.width + layout.landing + layout.shadowRoom)
             } else {
-                #expect(hidden.minX == shown.minX)
+                #expect(window.width == shown.width + 2 * layout.shadowRoom)
+                #expect(window.height == shown.height + layout.landing + layout.shadowRoom)
             }
+            #expect(layout.shadowRoom >= layout.flare)
         }
-        #expect(size.width == 500)
+        // It still touches the edge it grows from.
+        let right = layout.shownFrame(size: layout.size(.medium, edge: .right, visible: visible), edge: .right, pointer: CGPoint(x: 1511, y: 500), visible: visible)
+        #expect(layout.windowFrame(shown: right, edge: .right).maxX == visible.maxX)
     }
 
     @Test func thePointerAtTheEdgeIsStillWithTheDrawer() {
@@ -308,5 +313,103 @@ import Testing
         #expect(tracker.close() == .hide)
         #expect(tracker.close() == nil)
         #expect(!tracker.held)
+    }
+}
+
+// MARK: - The shape on the way out and back
+
+@Suite struct DrawerBloomTests {
+
+    let bloom = DrawerBloom()
+    let layout = DrawerLayout()
+    let shown = CGRect(x: 1012, y: 271, width: 500, height: 440)
+
+    @Test func startsAsAShortSeamUnderThePointer() {
+        let shape = bloom.shape(shown: shown, edge: .right, anchor: 600, openness: 0)
+        #expect(shape.depth == 0)
+        #expect(shape.upper - shape.lower == bloom.seamLength)
+        #expect((shape.lower + shape.upper) / 2 == 600)
+        #expect(shape.line == shown.maxX)
+        #expect(shape.path().isEmpty)
+    }
+
+    @Test func theSeamStaysWithinTheDrawerItBecomes() {
+        for anchor: CGFloat in [0, 271, 280, 705, 711, 2000] {
+            let shape = bloom.shape(shown: shown, edge: .right, anchor: anchor, openness: 0)
+            #expect(shape.lower >= shown.minY)
+            #expect(shape.upper <= shown.maxY)
+        }
+    }
+
+    @Test func endsAsTheDrawerAtRest() {
+        for edge in ScreenEdge.allCases {
+            let rect = edge.isVertical ? shown : CGRect(x: 406, y: 665, width: 700, height: 280)
+            let shape = bloom.shape(shown: rect, edge: edge, anchor: 500, openness: 1)
+            #expect(shape.body == rect)
+            #expect(shape.corner == bloom.corner)
+            #expect(shape.flare == bloom.flare)
+            // The outline is the drawer plus its two flares along the edge.
+            let box = shape.path().boundingBoxOfPath
+            let expected = edge.isVertical ? rect.insetBy(dx: 0, dy: -bloom.flare) : rect.insetBy(dx: -bloom.flare, dy: 0)
+            #expect(abs(box.minX - expected.minX) < 0.01 && abs(box.maxX - expected.maxX) < 0.01)
+            #expect(abs(box.minY - expected.minY) < 0.01 && abs(box.maxY - expected.maxY) < 0.01)
+        }
+    }
+
+    @Test func spreadsAlongTheEdgeAheadOfPushingOut() {
+        let half = bloom.shape(shown: shown, edge: .right, anchor: 491, openness: 0.5)
+        #expect(half.depth == shown.width / 2)
+        #expect(half.upper - half.lower > shown.height * 0.6)
+        #expect(half.upper - half.lower < shown.height)
+    }
+
+    @Test func theCornersNeverOutgrowAShallowTab() {
+        for openness: CGFloat in [0.005, 0.02, 0.05, 0.2] {
+            let shape = bloom.shape(shown: shown, edge: .left, anchor: 491, openness: openness)
+            #expect(shape.corner <= shape.depth)
+            #expect(shape.flare <= shape.depth / 2)
+            let box = shape.path().boundingBoxOfPath
+            #expect(box.isNull || box.width <= shape.depth + 0.01)
+        }
+    }
+
+    @Test func theWayOutIsFastLandsLongAndSettles() {
+        #expect(bloom.opening(0) == 0)
+        // Most of the way there in a tenth of a second.
+        #expect(bloom.opening(0.10) > 0.6)
+        let samples = stride(from: 0.0, through: bloom.openDuration, by: 0.005).map(bloom.opening)
+        let peak = samples.max() ?? 0
+        #expect(peak > 1.005 && peak < 1.04)
+        #expect(bloom.opening(bloom.openDuration) == 1)
+        #expect(abs(bloom.opening(bloom.openDuration - 0.001) - 1) < 0.01)
+    }
+
+    @Test func theLandingFitsInTheWindow() {
+        let window = layout.windowFrame(shown: shown, edge: .right)
+        let peak = stride(from: 0.0, through: bloom.openDuration, by: 0.002).map(bloom.opening).max() ?? 1
+        let shape = bloom.shape(shown: shown, edge: .right, anchor: 491, openness: peak)
+        #expect(window.contains(shape.path().boundingBoxOfPath))
+    }
+
+    @Test func theWayBackLeavesAtOnceAndIsQuick() {
+        #expect(bloom.closeDuration < 0.2)
+        #expect(bloom.closing(0, from: 1) == 1)
+        // A third of the time in, it is already well on its way.
+        #expect(bloom.closing(bloom.closeDuration / 3, from: 1) < 0.82)
+        #expect(bloom.closing(bloom.closeDuration, from: 1) == 0)
+        #expect(bloom.closing(bloom.closeDuration * 2, from: 1) == 0)
+        // Sent back half way out, it starts from where it is.
+        #expect(bloom.closing(0, from: 0.5) == 0.5)
+    }
+
+    @Test func theContentArrivesLateAndLeavesFirst() {
+        #expect(bloom.contentOpacity(openness: 0.2) == 0)
+        #expect(bloom.contentOpacity(openness: 0.85) == 1)
+        #expect(bloom.contentOpacity(openness: 1.02) == 1)
+        let middle = bloom.contentOpacity(openness: 0.55)
+        #expect(middle > 0.3 && middle < 0.7)
+        // Going back, the text is gone while the shape is still half out.
+        #expect(bloom.contentOpacity(openness: 0.55, leaving: true) == 0)
+        #expect(bloom.contentOpacity(openness: 1, leaving: true) == 1)
     }
 }

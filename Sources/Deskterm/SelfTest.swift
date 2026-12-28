@@ -15,7 +15,9 @@
 //
 //  There is also a pose for screenshots: DESKTERM_DEMO=<words>, a comma
 //  separated list. An edge (left, right, top, bottom) holds the drawer open
-//  there; "medium" or "large" sets the widget's size; "idle" starts the
+//  there ("seam" shows only its lit seam, "bloom-40" holds it 40% of the
+//  way out); "medium" or "large" sets the widget's size ("nowidget" keeps
+//  it out of the picture); "idle" starts the
 //  idle animation. The pose never watches the pointer, never takes the
 //  keyboard or its shortcut, and saves nothing.
 //
@@ -50,6 +52,9 @@ extension AppDelegate {
         if let size = words.compactMap(WidgetSize.init(rawValue:)).first {
             applyPosedWidgetSize(size)
         }
+        if words.contains("nowidget") {
+            panel.orderOut(nil)
+        }
         if words.contains("idle") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { self.widget.rain.start() }
         }
@@ -81,10 +86,18 @@ extension AppDelegate {
             drawer.size = size
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+            if words.contains("seam") {
+                self.drawer.holdHint()
+                return
+            }
             self.drawer.toggle()
             // Drawn the way it looks in use, with the keyboard.
             self.drawer.view.setFocused(true)
             self.drawer.pinned = words.contains("pinned")
+            // "bloom-40": held still 40% of the way out.
+            if let part = words.compactMap({ $0.hasPrefix("bloom-") ? Double($0.dropFirst(6)) : nil }).first {
+                self.drawer.hold(openness: CGFloat(part) / 100)
+            }
         }
     }
 
@@ -235,15 +248,22 @@ extension AppDelegate {
         }
         // The real thing: the pointer rests against the edge.
         at(0.3) { movePointer(to: rightEdge) }
-        at(0.1) { report["drawerOpensInstantly"] = self.drawer.isOut }
+        at(0.1) {
+            report["drawerOpensInstantly"] = self.drawer.isOut
+            // Not open yet, but the edge already answers: the seam is lit.
+            report["drawerSeamLightsFirst"] = self.drawer.panel.isVisible && self.drawer.openness == 0
+            report["drawerSeamLetsClicksThrough"] = self.drawer.panel.ignoresMouseEvents
+        }
         at(0.7) {
             let panel = self.drawer.panel
             report["drawerOpens"] = self.drawer.isOut
+            report["drawerTakesClicks"] = !panel.ignoresMouseEvents
             report["drawerVisible"] = panel.isVisible && panel.alphaValue == 1
             report["drawerHasKeyboard"] = panel.isKeyWindow
             report["drawerFrame"] = NSStringFromRect(panel.frame)
-            report["drawerAtRest"] = panel.frame == self.drawer.shownFrame
-            report["drawerOnScreen"] = (NSScreen.main?.visibleFrame ?? screen).contains(panel.frame)
+            report["drawerAtRest"] = self.drawer.isAtRest && panel.frame == self.drawer.windowFrame
+            report["drawerTouchesItsEdge"] = self.drawer.shownFrame.maxX == (NSScreen.main?.visibleFrame ?? screen).maxX
+            report["drawerOnScreen"] = (NSScreen.main?.visibleFrame ?? screen).contains(self.drawer.shownFrame)
             report["drawerColumns"] = self.drawer.terminal.getTerminal().cols
             report["drawerRows"] = self.drawer.terminal.getTerminal().rows
             // Moving away sends it back, and the keyboard with it.
@@ -312,11 +332,11 @@ extension AppDelegate {
             movePointer(to: NSPoint(x: screen.midX, y: screen.maxY))
         }
         at(0.9) {
-            let frame = self.drawer.panel.frame
+            let frame = self.drawer.shownFrame
             report["topDrawerOpens"] = self.drawer.isOut
             report["topDrawerFrame"] = NSStringFromRect(frame)
             report["topDrawerIsWide"] = frame.width > frame.height
-            report["topDrawerOnScreen"] = (NSScreen.main?.visibleFrame ?? screen).contains(frame)
+            report["topDrawerOnScreen"] = (NSScreen.main?.visibleFrame ?? screen).contains(self.drawer.shownFrame)
             self.snapshot("7-drawer-top", of: self.drawer.panel, in: directory)
             // Turning the drawer off sends it away at once.
             self.drawer.edge = nil

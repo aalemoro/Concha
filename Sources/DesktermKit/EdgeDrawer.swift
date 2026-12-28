@@ -2,8 +2,9 @@
 //  EdgeDrawer.swift
 //  DesktermKit
 //
-//  The terminal that slides out of a screen edge: where it sits, where it
-//  hides, and the rule that opens and closes it. Pure geometry and timing:
+//  The terminal that grows out of a screen edge: where it sits, the shape
+//  it takes on the way out and back, and the rule that opens and closes it.
+//  Pure geometry and timing:
 //  every rect is in AppKit screen coordinates (origin at the bottom-left,
 //  y growing upwards) and time is injected, so all of it can be tested.
 //
@@ -40,8 +41,16 @@ public enum DrawerSize: String, CaseIterable, Sendable {
 
 public struct DrawerLayout: Sendable, Equatable {
 
-    /// Space left between the drawer and the edge it came from.
-    public var gap: CGFloat = 10
+    /// Space left between the drawer and the edge it came from. None: the
+    /// drawer is a tab of the edge itself, not a card floating next to it.
+    public var gap: CGFloat = 0
+    /// How far the tab's outline flares along the edge on either side,
+    /// where it meets it.
+    public var flare: CGFloat = 12
+    /// Room past the free side for the tab to land a little long and settle.
+    public var landing: CGFloat = 20
+    /// Room all round the tab for the shadow it casts.
+    public var shadowRoom: CGFloat = 36
     /// Smallest distance from the other sides of the usable area.
     public var margin: CGFloat = 16
     /// The pointer must be this close to the edge to count as pressing it.
@@ -129,14 +138,28 @@ public struct DrawerLayout: Sendable, Equatable {
         return CGRect(origin: origin, size: size).integral
     }
 
-    /// Where the drawer waits while hidden: just past `edge` of the screen.
-    public func hiddenFrame(shown: CGRect, edge: ScreenEdge, screen: CGRect) -> CGRect {
+    /// The window that holds the drawer: the drawer itself, the flares
+    /// along the edge, the landing room past the free side, and room for
+    /// its shadow. Nothing of it reaches past the edge the drawer is on.
+    public func windowFrame(shown: CGRect, edge: ScreenEdge) -> CGRect {
+        let along = max(flare, shadowRoom)
+        let away = landing + shadowRoom
         var frame = shown
         switch edge {
-        case .left: frame.origin.x = screen.minX - shown.width - 2
-        case .right: frame.origin.x = screen.maxX + 2
-        case .top: frame.origin.y = screen.maxY + 2
-        case .bottom: frame.origin.y = screen.minY - shown.height - 2
+        case .left:
+            frame = frame.insetBy(dx: 0, dy: -along)
+            frame.size.width += away
+        case .right:
+            frame = frame.insetBy(dx: 0, dy: -along)
+            frame.origin.x -= away
+            frame.size.width += away
+        case .top:
+            frame = frame.insetBy(dx: -along, dy: 0)
+            frame.origin.y -= away
+            frame.size.height += away
+        case .bottom:
+            frame = frame.insetBy(dx: -along, dy: 0)
+            frame.size.height += away
         }
         return frame
     }
@@ -158,6 +181,163 @@ public struct DrawerLayout: Sendable, Equatable {
             rect.origin.y = screen.minY
         }
         return rect.insetBy(dx: -keepTolerance, dy: -keepTolerance)
+    }
+}
+
+// MARK: - Shape
+
+/// The outline of the drawer at one moment: a tab on a screen edge. It is
+/// described along the edge (`lower` to `upper`) and away from it (`depth`),
+/// so the same numbers serve all four edges.
+public struct TabShape: Sendable, Equatable {
+
+    public var edge: ScreenEdge
+    /// Where the edge is: an x for the left and right edges, a y for the
+    /// top and bottom ones.
+    public var line: CGFloat
+    public var lower: CGFloat
+    public var upper: CGFloat
+    public var depth: CGFloat
+    /// Radius of the two free corners.
+    public var corner: CGFloat
+    /// Radius of the two curves that join the tab to its edge.
+    public var flare: CGFloat
+
+    public init(
+        edge: ScreenEdge, line: CGFloat, lower: CGFloat, upper: CGFloat,
+        depth: CGFloat, corner: CGFloat, flare: CGFloat
+    ) {
+        self.edge = edge
+        self.line = line
+        self.lower = lower
+        self.upper = upper
+        self.depth = depth
+        self.corner = corner
+        self.flare = flare
+    }
+
+    /// The point `along` the edge and `away` from it.
+    public func point(along: CGFloat, away: CGFloat) -> CGPoint {
+        switch edge {
+        case .left: return CGPoint(x: line + away, y: along)
+        case .right: return CGPoint(x: line - away, y: along)
+        case .top: return CGPoint(x: along, y: line - away)
+        case .bottom: return CGPoint(x: along, y: line + away)
+        }
+    }
+
+    /// The tab without its flares.
+    public var body: CGRect {
+        let a = point(along: lower, away: 0)
+        let b = point(along: upper, away: depth)
+        return CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(a.x - b.x), height: abs(a.y - b.y))
+    }
+
+    /// A strip lying on the edge, `thickness` deep, pulled in by `inset`
+    /// at both ends: the lit seam the tab grows from.
+    public func seam(thickness: CGFloat, inset: CGFloat) -> CGRect {
+        let a = point(along: lower + inset, away: 0)
+        let b = point(along: max(lower + inset, upper - inset), away: thickness)
+        return CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(a.x - b.x), height: abs(a.y - b.y))
+    }
+
+    /// The outline: out from the edge in a curve, round the two free
+    /// corners, and back into the edge in a curve. Empty while the tab is
+    /// too shallow to have one.
+    public func path() -> CGPath {
+        let path = CGMutablePath()
+        guard depth > 0.5, upper - lower > 1 else { return path }
+        let f = min(flare, depth / 2)
+        let r = max(0, min(corner, depth - f, (upper - lower) / 2))
+
+        path.move(to: point(along: lower - f, away: 0))
+        path.addArc(tangent1End: point(along: lower, away: 0), tangent2End: point(along: lower, away: f), radius: f)
+        path.addLine(to: point(along: lower, away: depth - r))
+        path.addArc(tangent1End: point(along: lower, away: depth), tangent2End: point(along: lower + r, away: depth), radius: r)
+        path.addLine(to: point(along: upper - r, away: depth))
+        path.addArc(tangent1End: point(along: upper, away: depth), tangent2End: point(along: upper, away: depth - r), radius: r)
+        path.addLine(to: point(along: upper, away: f))
+        path.addArc(tangent1End: point(along: upper, away: 0), tangent2End: point(along: upper + f, away: 0), radius: f)
+        path.closeSubpath()
+        return path
+    }
+}
+
+/// How the drawer comes out of its edge and goes back into it. Nothing
+/// slides: a short lit seam under the pointer swells into the terminal,
+/// and the terminal sinks back into the seam.
+public struct DrawerBloom: Sendable, Equatable {
+
+    /// Length of the seam that lights up under the pointer before the
+    /// drawer opens, and that the drawer grows from.
+    public var seamLength: CGFloat = 64
+    public var corner: CGFloat = 20
+    public var flare: CGFloat = 12
+
+    /// How long the way out takes to come to rest, and the way back.
+    public var openDuration: TimeInterval = 0.46
+    public var closeDuration: TimeInterval = 0.17
+
+    public init() {}
+
+    /// The shape at `openness`: 0 is the bare seam, 1 the drawer at rest in
+    /// `shown`. Just above 1 on the way out, while it lands. `anchor` is
+    /// where along the edge the pointer was when it began.
+    public func shape(shown: CGRect, edge: ScreenEdge, anchor: CGFloat, openness: CGFloat) -> TabShape {
+        let low = edge.isVertical ? shown.minY : shown.minX
+        let high = edge.isVertical ? shown.maxY : shown.maxX
+        let full = edge.isVertical ? shown.width : shown.height
+        let line: CGFloat
+        switch edge {
+        case .left: line = shown.minX
+        case .right: line = shown.maxX
+        case .top: line = shown.maxY
+        case .bottom: line = shown.minY
+        }
+
+        // The seam never pokes out past the drawer it will become.
+        let half = min(seamLength, high - low) / 2
+        let centre = min(max(anchor, low + half), high - half)
+        // It spreads along the edge ahead of pushing away from it, like a
+        // drop on glass, and never spreads past its resting length.
+        let spread = CGFloat(pow(Double(min(1, max(0, openness))), 0.62))
+        let lower = centre - half + (low - (centre - half)) * spread
+        let upper = centre + half + (high - (centre + half)) * spread
+        let depth = max(0, full * openness)
+        return TabShape(
+            edge: edge, line: line, lower: lower, upper: upper, depth: depth,
+            corner: min(corner, depth, (upper - lower) / 2),
+            flare: min(flare, depth / 2)
+        )
+    }
+
+    /// The way out, `elapsed` seconds in: a spring that arrives fast,
+    /// lands a hair long and settles.
+    public func opening(_ elapsed: TimeInterval) -> CGFloat {
+        guard elapsed < openDuration else { return 1 }
+        let t = max(0, elapsed)
+        let damping = 0.76
+        let omega = 2 * Double.pi / 0.30
+        let damped = omega * (1 - damping * damping).squareRoot()
+        let envelope = exp(-damping * omega * t)
+        return CGFloat(1 - envelope * (cos(damped * t) + (damping * omega / damped) * sin(damped * t)))
+    }
+
+    /// The way back from `start`, `elapsed` seconds in: it leaves at once
+    /// and keeps gathering speed. A curve that began slowly would read as
+    /// the drawer hesitating before it goes.
+    public func closing(_ elapsed: TimeInterval, from start: CGFloat) -> CGFloat {
+        let t = min(1, max(0, elapsed / closeDuration))
+        return start * CGFloat(1 - (0.40 * t + 0.60 * t * t))
+    }
+
+    /// How much of the terminal's content shows at `openness`. On the way
+    /// out it arrives once there is a shape to hold it; on the way back
+    /// (`leaving`) it is the first thing to go.
+    public func contentOpacity(openness: CGFloat, leaving: Bool = false) -> CGFloat {
+        let (from, span): (CGFloat, CGFloat) = leaving ? (0.55, 0.40) : (0.30, 0.50)
+        let t = min(1, max(0, (openness - from) / span))
+        return t * t * (3 - 2 * t)
     }
 }
 

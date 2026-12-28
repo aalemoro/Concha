@@ -18,8 +18,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private(set) var panel: TerminalPanel!
     private(set) var widget: WidgetView!
     var terminal: ShellTerminalView { widget.terminal }
+    private var stripRefreshPending = false
 
-    /// The terminal that slides out of a screen edge.
+    /// The terminal that grows out of a screen edge.
     private(set) var drawer: DrawerController!
 
     let settings = Settings.shared
@@ -167,7 +168,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         panel.contentView = widget
         panel.initialFirstResponder = terminal
 
-        terminal.onOutput = { [weak self] in self?.noteActivity() }
+        terminal.onOutput = { [weak self] in
+            self?.noteActivity()
+            self?.scheduleStripRefresh()
+        }
         widget.rain.onWake = { [weak self] in
             guard let self else { return }
             self.panel.makeFirstResponder(self.terminal)
@@ -433,6 +437,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
               !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         else { return }
         widget.rain.start()
+    }
+
+    /// Reads where the widget's shell is and what is running, for its strip.
+    /// New output is the cue, and a burst of it asks only once.
+    private func scheduleStripRefresh() {
+        guard !stripRefreshPending else { return }
+        stripRefreshPending = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+            guard let self else { return }
+            self.stripRefreshPending = false
+            let program = self.terminal.foregroundProgram
+            self.widget.setLocation(
+                directory: self.terminal.workingDirectory,
+                program: program,
+                isShell: program == nil || program == self.terminal.shellName
+            )
+        }
     }
 
     /// A key, a click, or new output: the widget is in use.

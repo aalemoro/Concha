@@ -125,10 +125,26 @@ private final class BorderView: NSView {
 
     /// Lit: a violet line with a soft glow. Unlit: a quiet rim of light.
     func setLit(_ lit: Bool) {
-        layer?.borderColor = lit
+        let colour = lit
             ? Theme.accent.withAlphaComponent(0.60).cgColor
             : NSColor.white.withAlphaComponent(0.10).cgColor
-        layer?.shadowOpacity = lit ? 0.55 : 0
+        let glow: Float = lit ? 0.55 : 0
+        // The light comes up and goes down; it does not switch.
+        if let layer, layer.borderColor != nil, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            for (key, from, to) in [
+                ("borderColor", layer.presentation()?.borderColor as Any, colour as Any),
+                ("shadowOpacity", layer.presentation()?.shadowOpacity as Any, glow as Any)
+            ] {
+                let fade = CABasicAnimation(keyPath: key)
+                fade.fromValue = from
+                fade.toValue = to
+                fade.duration = lit ? 0.18 : 0.30
+                fade.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                layer.add(fade, forKey: key)
+            }
+        }
+        layer?.borderColor = colour
+        layer?.shadowOpacity = glow
     }
 
     override func hitTest(_ point: NSPoint) -> NSView? { nil }

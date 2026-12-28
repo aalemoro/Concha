@@ -116,7 +116,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             section(
                 title: L("Edge terminal", "Terminale dal bordo"),
                 detail: L(
-                    "Rest the pointer against the edge of the screen and a terminal slides out. Move away and it goes back.",
+                    "Rest the pointer against the edge of the screen and a terminal grows out of it. Move away and it goes back.",
                     "Appoggia il puntatore contro il bordo dello schermo ed esce un terminale. Sposta via il puntatore e rientra."
                 ),
                 toggle: edgeSwitch,

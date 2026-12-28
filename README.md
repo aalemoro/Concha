@@ -6,7 +6,7 @@
 
 <p align="center">
   A terminal that is always there: a widget on your desktop,<br/>
-  and a drawer that slides out of the screen edge.<br/>
+  and one that grows out of the screen edge.<br/>
   <em>Formerly Concha.</em>
 </p>
 
@@ -25,7 +25,7 @@
 <p align="center">
   <img src="docs/drawer.png" width="520" alt="The edge terminal: a header with the current folder and a pin, and the shell below" />
 </p>
-<p align="center"><em>The edge terminal. Push the pointer against the side of the screen and it slides out; move away and it goes back.</em></p>
+<p align="center"><em>The edge terminal. Rest the pointer against the side of the screen and it grows out of the edge; move away and it sinks back.</em></p>
 
 <p align="center">
   <img src="docs/large.png" width="270" alt="The desktop widget, large size" />
@@ -40,10 +40,11 @@
 **Deskterm** gives you a real terminal without opening one. Two ways in, each
 with its own shell:
 
-- **The edge terminal.** Push the pointer against a side of the screen and a
-  terminal slides out with the keyboard, right where your hand is. Run the
-  command, move the pointer away, and it slides back. The shell keeps running
-  while it is hidden, so it returns exactly as you left it.
+- **The edge terminal.** Rest the pointer against a side of the screen: a seam
+  lights up under it and swells into a terminal, joined to the edge, with the
+  keyboard, right where your hand is. Run the command, move the pointer away,
+  and it sinks back. The shell keeps running while it is hidden, so it returns
+  exactly as you left it.
 - **The desktop widget.** A terminal in the footprint of a native macOS
   widget, just above the wallpaper and under your windows, on every Space,
   always in the same place. Click it and type. When you leave it alone, a
@@ -61,13 +62,18 @@ window has a switch for each. It is the sibling of
 
 ### The edge terminal
 
-- 🫳 **Out when you reach for it** — rest the pointer against the edge for a
-  moment and the drawer comes out, centred on the pointer, with the keyboard.
-  Left, right, top or bottom: your choice.
-- 🫴 **Back the moment you move away** — no button to press, no waiting. A
-  text selection dragged past the border, or an open menu, does not send it
-  back.
-- 📌 **Pin it** when you want it to stay, with the pin in its header.
+- 🫳 **Out when you reach for it** — rest the pointer against the edge and a
+  seam lights up under it; a moment later it swells into the terminal, right
+  where the pointer is, with the keyboard. Left, right, top or bottom: your
+  choice.
+- 🪟 **A tab of the edge, not a window beside it** — it is joined to the
+  screen edge and grows out of it with a small spring, in under half a
+  second. Nothing slides across your work.
+- 🫴 **Back the moment you move away** — no button to press, no waiting: it
+  sinks into the seam in under two tenths of a second. A text selection
+  dragged past the border, or an open menu, does not send it back.
+- 📌 **Pin it** when you want it to stay, with the pin in its header; the
+  arrow next to the pin sends it back.
 - 🧭 **A header that knows where you are** — the shell's current folder and
   the program in the foreground (`zsh`, `vim`, `npm`…), read from the system:
   nothing to add to your dotfiles.
@@ -79,7 +85,7 @@ window has a switch for each. It is the sibling of
 <p align="center">
   <img src="docs/drawer-top.png" width="640" alt="The edge terminal at the top of the screen: a wide drawer under the menu bar" />
 </p>
-<p align="center"><em>From the top or the bottom edge, the drawer is wide.</em></p>
+<p align="center"><em>From the top or the bottom edge, it is wide.</em></p>
 
 ### The desktop widget
 
@@ -89,6 +95,8 @@ window has a switch for each. It is the sibling of
   the same grid as macOS's own widgets.
 - 🧊 **Fixed, like a real widget** — a stray drag never moves it. Relocate
   with **⌘-drag**; it settles into the nearest grid slot.
+- 🧭 **It says where you are** — a line at the bottom shows the shell's
+  folder and the program that is running.
 - ⌨️ **One shortcut away** — **⌃⌥T** lifts the widget above everything and
   gives it the keyboard; press it again and it sinks back to the desktop.
 - 🌧 **Alive when idle** — after two minutes with no key and no new output,
@@ -115,7 +123,7 @@ window has a switch for each. It is the sibling of
 
 | | |
 |---|---|
-| **Pointer against the edge** | Slide the edge terminal out; move away to send it back |
+| **Pointer against the edge** | Bring the edge terminal out; move away to send it back |
 | **⌃⌥T** (anywhere) | Bring the widget to the front / send it back. With the widget switched off, it opens the edge terminal instead |
 | **⌘-drag** | Move the widget |
 | **⌘C** / **⌘V** | Copy the selection / paste |

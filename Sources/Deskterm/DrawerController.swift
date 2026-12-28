@@ -2,10 +2,14 @@
 //  DrawerController.swift
 //  Deskterm
 //
-//  The edge drawer: a second terminal that waits past a screen edge. Push
-//  the pointer against that edge and it slides out with the keyboard; move
-//  the pointer away and it slides back. Its shell keeps running while it is
-//  hidden, so it comes back exactly as it was left.
+//  The edge drawer: a second terminal that waits in a screen edge. Rest the
+//  pointer against that edge and a short seam lights up under it, then
+//  swells into the terminal, with the keyboard; move the pointer away and
+//  the terminal sinks back into the edge. Its shell keeps running while it
+//  is hidden, so it comes back exactly as it was left.
+//
+//  The window never moves and never changes size while this happens: only
+//  the outline that uncovers the terminal does (see DrawerBloom).
 //
 //  Watching the pointer costs nothing at rest: the app listens for mouse
 //  movement (macOS delivers it to any app; no permission is involved, unlike
@@ -68,12 +72,35 @@ final class DrawerController: NSObject, NSWindowDelegate {
 
     private(set) var tracker = DrawerTracker()
     private let layout = DrawerLayout()
+    private let bloom = DrawerBloom()
 
-    /// The geometry of the current (or last) appearance.
+    /// The geometry of the current (or last) appearance: where the drawer
+    /// rests, and the window that holds it.
     private(set) var shownFrame = NSRect.zero
-    private var hiddenFrame = NSRect.zero
+    private(set) var windowFrame = NSRect.zero
     private var keepRect = NSRect.zero
     private var shownEdge = ScreenEdge.right
+
+    /// How far out the drawer is: 0 in the edge, 1 at rest.
+    private(set) var openness: CGFloat = 0
+    /// How lit the seam on the edge is.
+    private var seam: CGFloat = 0
+    /// Where along the edge it grows from, in the view's coordinates.
+    private var anchor: CGFloat = 0
+    /// On screen as a lit seam only: the pointer is resting on the edge and
+    /// the drawer has not opened yet.
+    private var hinting = false
+
+    private enum Motion {
+        case hinting(start: TimeInterval)
+        case fading(start: TimeInterval, from: CGFloat)
+        case opening(start: TimeInterval, from: CGFloat)
+        case closing(start: TimeInterval, from: CGFloat)
+    }
+    private var motion: Motion?
+
+    /// Out, still, and exactly where it belongs.
+    var isAtRest: Bool { tracker.isOut && motion == nil && openness == 1 }
 
     private var watchesPointer = false
     private var sawPointerMove = false
@@ -94,7 +121,10 @@ final class DrawerController: NSObject, NSWindowDelegate {
         self.edge = edge
         self.size = size
 
-        let frame = NSRect(origin: .zero, size: size.dimensions(on: edge ?? .right))
+        let startEdge = edge ?? .right
+        let body = NSRect(origin: .zero, size: size.dimensions(on: startEdge))
+        let window = DrawerLayout().windowFrame(shown: body, edge: startEdge)
+        let frame = NSRect(origin: .zero, size: window.size)
         panel = DrawerPanel(
             contentRect: frame,
             styleMask: [.borderless, .nonactivatingPanel],
@@ -106,7 +136,11 @@ final class DrawerController: NSObject, NSWindowDelegate {
 
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.hasShadow = true
+        // The view casts the shadow itself, following its own outline.
+        panel.hasShadow = false
+        // The window is larger than the drawer: it must hear the pointer
+        // cross from one into the other to know which clicks are its own.
+        panel.acceptsMouseMovedEvents = true
         panel.hidesOnDeactivate = false
         panel.becomesKeyOnlyIfNeeded = false
         panel.isReleasedWhenClosed = false
@@ -115,7 +149,7 @@ final class DrawerController: NSObject, NSWindowDelegate {
         panel.movesWithCommandDrag = false
         panel.isMovable = false
         // Above the windows of every app and every full-screen space, but
-        // below the menu bar and the Dock: it slides out from under them.
+        // below the menu bar and the Dock.
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
         panel.delegate = self
@@ -124,11 +158,17 @@ final class DrawerController: NSObject, NSWindowDelegate {
         // Lay the terminal out before its shell starts: a shell that is
         // born at one width and resized a moment later leaves the mark of
         // an unfinished line at the top of the screen.
+        view.configure(edge: startEdge, body: body.offsetBy(dx: -window.minX, dy: -window.minY))
         view.layoutSubtreeIfNeeded()
 
         view.onTogglePin = { [weak self] in
             guard let self else { return }
             self.pinned.toggle()
+        }
+        view.onClose = { [weak self] in
+            guard let self else { return }
+            self.pinned = false
+            self.close(animated: true)
         }
         terminal.onOutput = { [weak self] in self?.scheduleLocationRefresh() }
 
@@ -169,7 +209,42 @@ final class DrawerController: NSObject, NSWindowDelegate {
             menuOpen: menuOpen
         )
         perform(tracker.update(input, at: ProcessInfo.processInfo.systemUptime))
+        updateHint(pointer: pointer)
+        claimClicks(pointer: pointer)
         updatePace()
+    }
+
+    /// The window holds more than the drawer: its shadow, the room it lands
+    /// in. A click there belongs to whatever is underneath, so the window
+    /// only takes the mouse while the pointer is on the drawer itself.
+    private func claimClicks(pointer: NSPoint) {
+        guard panel.isVisible else { return }
+        let onDrawer = tracker.isOut && !hinting && shownFrame.contains(pointer)
+        if panel.ignoresMouseEvents == onDrawer {
+            panel.ignoresMouseEvents = !onDrawer
+        }
+    }
+
+    /// While the pointer rests on the edge and the drawer has yet to open,
+    /// a seam lights up under it: the edge answering.
+    private func updateHint(pointer: NSPoint) {
+        switch tracker.phase {
+        case .arming:
+            if hinting, case .fading = motion {
+                start(.hinting(start: ProcessInfo.processInfo.systemUptime))
+            } else if hinting {
+                anchor = position(of: pointer)
+                if motion == nil { render() }
+            } else if !panel.isVisible {
+                beginHint()
+            }
+        case .hidden:
+            if hinting, motion.map({ if case .fading = $0 { return false } else { return true } }) ?? true {
+                start(.fading(start: ProcessInfo.processInfo.systemUptime, from: seam))
+            }
+        case .shown, .leaving:
+            break
+        }
     }
 
     /// The keyboard shortcut: out and waiting for the pointer, or back in.
@@ -187,6 +262,10 @@ final class DrawerController: NSObject, NSWindowDelegate {
         let action = tracker.close()
         if action == .hide {
             conceal(animated: animated)
+        } else if hinting {
+            // Only the seam was showing.
+            stopMotion()
+            putAway()
         }
         updatePace()
     }
@@ -274,9 +353,9 @@ final class DrawerController: NSObject, NSWindowDelegate {
 
     // MARK: - Out and back
 
-    /// Works out where the drawer goes for the pointer's current position,
-    /// then brings it there with the keyboard.
-    private func place(animated: Bool) {
+    /// Works out where the drawer goes for the pointer's current position
+    /// and gets the window and the terminal ready there, still unseen.
+    private func layOut() {
         let pointer = pointerLocation()
         let screens = NSScreen.screens
         guard !screens.isEmpty else { return }
@@ -293,110 +372,190 @@ final class DrawerController: NSObject, NSWindowDelegate {
         let dimensions = layout.size(size, edge: targetEdge, visible: screen.visibleFrame)
         shownEdge = targetEdge
         shownFrame = layout.shownFrame(size: dimensions, edge: targetEdge, pointer: pointer, visible: screen.visibleFrame)
-        hiddenFrame = layout.hiddenFrame(shown: shownFrame, edge: targetEdge, screen: screen.frame)
+        windowFrame = layout.windowFrame(shown: shownFrame, edge: targetEdge)
         keepRect = layout.keepRect(shown: shownFrame, edge: targetEdge, screen: screen.frame)
 
-        if !panel.isVisible {
-            // Sized while still out of sight, so the shell redraws unseen.
-            panel.setFrame(hiddenFrame, display: true)
-            panel.alphaValue = 0
-        } else if panel.frame.size != dimensions {
-            panel.setFrame(NSRect(origin: panel.frame.origin, size: dimensions), display: true)
+        if panel.frame != windowFrame {
+            panel.setFrame(windowFrame, display: false)
         }
+        // A new size reaches the shell here, while nothing of it shows.
+        view.configure(edge: targetEdge, body: restingBody)
+        view.layoutSubtreeIfNeeded()
+        anchor = position(of: pointer)
+    }
 
+    /// Where the drawer rests, in the view's coordinates.
+    private var restingBody: NSRect {
+        shownFrame.offsetBy(dx: -windowFrame.minX, dy: -windowFrame.minY)
+    }
+
+    /// A point of the screen as a position along the drawer's edge, in the
+    /// view's coordinates.
+    private func position(of pointer: NSPoint) -> CGFloat {
+        shownEdge.isVertical ? pointer.y - windowFrame.minY : pointer.x - windowFrame.minX
+    }
+
+    /// Lights the seam under the pointer. The window is on screen from here
+    /// on, but all of it except the seam is still masked away, and it lets
+    /// every click through.
+    private func beginHint() {
+        layOut()
+        hinting = true
+        openness = 0
+        seam = 0
+        render()
+        panel.ignoresMouseEvents = true
         panel.orderFrontRegardless()
+        start(.hinting(start: ProcessInfo.processInfo.systemUptime))
+    }
+
+    /// Brings the drawer out with the keyboard.
+    private func place(animated: Bool) {
+        // Growing out of the seam that is already lit, it stays where the
+        // seam is; otherwise it finds its place now.
+        if hinting {
+            anchor = position(of: pointerLocation())
+        } else {
+            layOut()
+        }
+        hinting = false
+        panel.orderFrontRegardless()
+        claimClicks(pointer: pointerLocation())
         if takesKeyboard {
             panel.makeKey()
         }
         panel.makeFirstResponder(terminal)
         refreshLocation()
 
-        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        if !animated || reduceMotion {
-            panel.setFrameOrigin(shownFrame.origin)
-        }
-        if !animated {
-            stopAnimation()
-            panel.alphaValue = 1
+        if !animated || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            stopMotion()
+            openness = 1
+            seam = 1
+            render()
             return
         }
-        animate(to: shownFrame.origin, alpha: 1, duration: 0.28, curve: Self.settle, completion: nil)
+        start(.opening(start: ProcessInfo.processInfo.systemUptime, from: openness))
     }
 
     private func conceal(animated: Bool) {
         guard panel.isVisible else { return }
-        let finish = { [weak self] in
-            guard let self else { return }
-            // Taking the panel off screen is what hands the keyboard back
-            // to the app the user was in.
-            self.panel.orderOut(nil)
-            self.panel.alphaValue = 0
-        }
-        guard animated else {
-            stopAnimation()
-            finish()
+        guard animated, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
+            stopMotion()
+            putAway()
             return
         }
-        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        let target = reduceMotion ? panel.frame.origin : hiddenFrame.origin
-        animate(to: target, alpha: 0, duration: 0.15, curve: Self.depart, completion: finish)
+        start(.closing(start: ProcessInfo.processInfo.systemUptime, from: openness))
+    }
+
+    /// Takes the window off screen: that is what hands the keyboard back to
+    /// the app the user was in.
+    private func putAway() {
+        panel.orderOut(nil)
+        hinting = false
+        openness = 0
+        seam = 0
+        render()
     }
 
     // MARK: - Animation
 
-    /// Eases out past the target by a hair and settles: a soft landing.
-    private static func settle(_ t: Double) -> Double {
-        let overshoot = 0.55
-        let u = t - 1
-        return 1 + (overshoot + 1) * u * u * u + overshoot * u * u
-    }
-
-    /// Leaves at once and keeps gathering speed. A curve that starts
-    /// slowly would read as the drawer hesitating before it goes.
-    private static func depart(_ t: Double) -> Double {
-        0.45 * t + 0.55 * t * t
-    }
-
-    /// Moves the panel itself, frame by frame. Its size never changes, so
-    /// the terminal inside is not redrawn while it travels.
-    private func animate(
-        to origin: NSPoint, alpha: CGFloat, duration: TimeInterval,
-        curve: @escaping (Double) -> Double, completion: (() -> Void)?
-    ) {
-        stopAnimation()
-        let fromOrigin = panel.frame.origin
-        let fromAlpha = panel.alphaValue
-        let start = ProcessInfo.processInfo.systemUptime
-
+    private func start(_ motion: Motion) {
+        self.motion = motion
+        guard animationTimer == nil else { return }
         let timer = Timer(timeInterval: 1.0 / 120, repeats: true) { [weak self] timer in
             guard let self else { return timer.invalidate() }
-            let t = min(1, (ProcessInfo.processInfo.systemUptime - start) / duration)
-            let eased = CGFloat(curve(t))
-            self.panel.setFrameOrigin(NSPoint(
-                x: fromOrigin.x + (origin.x - fromOrigin.x) * eased,
-                y: fromOrigin.y + (origin.y - fromOrigin.y) * eased
-            ))
-            // The fade runs ahead of the slide both ways: the drawer is
-            // readable almost at once coming in, and gone before it has
-            // finished travelling on the way out.
-            let fade = alpha > fromAlpha ? min(1, CGFloat(t) * 2.5) : min(1, CGFloat(t) * 1.35)
-            self.panel.alphaValue = fromAlpha + (alpha - fromAlpha) * fade
-            if t >= 1 {
-                self.stopAnimation()
-                self.panel.setFrameOrigin(origin)
-                self.panel.alphaValue = alpha
-                completion?()
-            }
+            self.step()
         }
         RunLoop.main.add(timer, forMode: .common)
         animationTimer = timer
         updateActivity()
     }
 
-    private func stopAnimation() {
+    private func stopMotion() {
+        motion = nil
         animationTimer?.invalidate()
         animationTimer = nil
         updateActivity()
+    }
+
+    /// One frame of whatever the drawer is doing.
+    private func step() {
+        guard let motion else { return stopMotion() }
+        let now = ProcessInfo.processInfo.systemUptime
+
+        switch motion {
+        case .hinting(let start):
+            // The seam grows for as long as the pointer has to rest.
+            let t = min(1, (now - start) / max(0.05, tracker.dwell))
+            seam = max(seam, CGFloat(1 - (1 - t) * (1 - t)))
+            if t >= 1 { stopMotion() }
+
+        case .fading(let start, let from):
+            let t = min(1, (now - start) / 0.12)
+            seam = from * CGFloat(1 - t)
+            if t >= 1 {
+                stopMotion()
+                putAway()
+                return
+            }
+
+        case .opening(let start, let from):
+            let elapsed = now - start
+            openness = from + (1 - from) * bloom.opening(elapsed)
+            seam = 1
+            if elapsed >= bloom.openDuration {
+                openness = 1
+                stopMotion()
+            }
+
+        case .closing(let start, let from):
+            let elapsed = now - start
+            openness = bloom.closing(elapsed, from: from)
+            // The seam is the last thing to go, and it goes out, not off.
+            let t = elapsed / bloom.closeDuration
+            seam = CGFloat(min(1, max(0, (1 - t) / 0.35)))
+            if elapsed >= bloom.closeDuration {
+                stopMotion()
+                putAway()
+                return
+            }
+        }
+        render()
+    }
+
+    /// Draws the drawer as it is at this moment.
+    private func render() {
+        var leaving = false
+        if case .closing = motion { leaving = true }
+        let shape = bloom.shape(shown: restingBody, edge: shownEdge, anchor: anchor, openness: openness)
+        view.render(
+            shape,
+            contentOpacity: bloom.contentOpacity(openness: openness, leaving: leaving),
+            // The content rides the tab's leading side out of the edge, so
+            // the start of every line is the first thing to show.
+            drift: (1 - openness) * (shownEdge.isVertical ? shownFrame.width : shownFrame.height),
+            seam: seam
+        )
+    }
+
+    /// For pictures: holds the drawer still part of the way out.
+    func hold(openness value: CGFloat) {
+        stopMotion()
+        openness = value
+        seam = 1
+        render()
+    }
+
+    /// For pictures: only the lit seam, as when the pointer rests on the edge.
+    func holdHint() {
+        stopMotion()
+        layOut()
+        hinting = true
+        openness = 0
+        seam = 1
+        render()
+        panel.ignoresMouseEvents = true
+        panel.orderFrontRegardless()
     }
 
     // MARK: - Header
